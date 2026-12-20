@@ -16,10 +16,10 @@ Foxy 开发过程中写的一些小工具、调试页和原型——不在正式
 | [`foxy-voice-studio`](foxy-voice-studio/README.md) | Foxy 声音工作台：同一句台词对比 Azure Speech 与本地 GPT-SoVITS（含采样参数）。 | `python server.py`，访问 `http://127.0.0.1:7789` |
 | [`foxy-audition`](foxy-audition/README.md) | 纯静态的语音试听页：Azure 音色/风格对比、GPT-SoVITS 试听、盲听测试。 | 双击 `打开试听.bat` 或直接打开 `index.html` |
 | [`auto-key`](auto-key/README.md) | 连按/按住键盘按键的小工具（Windows，tkinter GUI + CLI，PyInstaller 打包）。 | 双击 `启动.bat`，或 `python gui.py`；仓库里附带打包好的 `dist/连按键盘-v1.3.zip` |
-| [`foxy-desktop`](foxy-desktop/README.md) | 「Foxy 独立桌面版」的源码：Electron 壳 + 自写宿主，把原 DSH 六个插件当作普通 Node 模块加载。 | 需要 Electron 模板和原插件源码；构建说明见目录内 README |
 
 ## 没有放进来/已单独成仓的东西
 
+- Foxy 独立桌面版的源码在 [Kun-Fox/foxy-desktop](https://github.com/Kun-Fox/foxy-desktop)。
 - 正式插件（`koishi-plugin-*`、`dsh-foxy*`、`Foxy-OCR`、`Foxy-OS`、`FoxyQQ` 等）都在各自的仓库里，不在这里。
 - `*.psd`、立绘图片、语音数据集、测试输出截图等大文件没有归档。
 - 各工具里如果出现了本机盘符路径（`F:\kunfox\...`、`D:\Documents\...`），需要按自己的环境改。
