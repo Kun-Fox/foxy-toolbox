@@ -1,0 +1,4 @@
+status.json
+status.tmp
+stop.signal
+*.log*

@@ -8,6 +8,7 @@ Foxy 开发过程中写的一些小工具、调试页和原型——不在正式
 
 | 目录 | 是什么 | 怎么跑 |
 | --- | --- | --- |
+| [`codex-line-helper`](codex-line-helper/README.md) | Codex 连续网络重试时，在 v2rayN 的四个指定日本节点间轮换。 | Windows + Python 3.8+，双击 `启动.cmd`、`状态.cmd` 或 `停止.cmd` |
 | [`image-edit-webui`](image-edit-webui/README.md) | 本地图像编辑台：上传参考图、蒙版局部重绘、多图参考、发色锚定。支持 OpenAI 兼容中转。 | Node ≥18，零依赖；双击 `start.cmd` 或 `node server.mjs`，访问 `http://127.0.0.1:7788` |
 | [`live2d-preview`](live2d-preview/README.md) | Live2D 分层「摇摆预演」页：读取 `layers.json`，滑杆驱动各部件位移，开关图层看缺缝。**只是预演，不是 Cubism 工程**。 | 需要起一个静态服务器；双击 `打开预览.cmd` 或 `python -m http.server` |
 | [`psd-split`](psd-split/README.md) | 自写 PSD 写入/拆层脚本、PSD 检查与预览、嘴巴绑定、See-through 自动拆层客户端、PSD2Live MCP 小客户端。 | Python + Pillow/numpy/psd_tools；每个脚本顶部有说明 |
