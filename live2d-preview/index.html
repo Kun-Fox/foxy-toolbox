@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Foxy 摇摆预演</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14161a; color: #e8e8ec;
+         font: 13px/1.6 "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; height: 96vh; max-width: 100vw; }
+  #hud { position: fixed; top: 12px; left: 12px; background: rgba(20,22,26,.86);
+         border: 1px solid #2c3038; border-radius: 10px; padding: 12px 14px; width: 250px; }
+  #hud h1 { font-size: 13px; margin: 0 0 8px; color: #ffb3cf; font-weight: 600; letter-spacing: .5px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  .row label { width: 62px; color: #9aa0ab; font-size: 12px; }
+  .row input[type=range] { flex: 1; }
+  .row output { width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: #cfd3da; }
+  .btns { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  button { background: #262a31; color: #dfe3ea; border: 1px solid #343944; border-radius: 7px;
+           padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  button:hover { background: #2f343d; }
+  button.on { background: #7a3b5a; border-color: #a3547e; color: #fff; }
+  #layers { position: fixed; top: 12px; right: 12px; background: rgba(20,22,26,.86);
+            border: 1px solid #2c3038; border-radius: 10px; padding: 10px 12px; width: 176px;
+            max-height: 92vh; overflow: auto; font-size: 12px; }
+  #layers h2 { font-size: 12px; margin: 0 0 6px; color: #9aa0ab; font-weight: 500; }
+  #layers label { display: flex; gap: 6px; align-items: center; padding: 1px 0; cursor: pointer; }
+  #layers input { margin: 0; }
+  #stats { position: fixed; bottom: 10px; left: 12px; color: #6b7280; font-size: 11px;
+           font-variant-numeric: tabular-nums; }
+  .hint { color: #6b7280; font-size: 11px; margin-top: 8px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+
+<div id="hud">
+  <h1>FOXY 摇摆预演</h1>
+  <div class="row"><label>转头(左右)</label><input id="pAngleX" type="range" min="-100" max="100" value="0"><output></output></div>
+  <div class="row"><label>抬头(上下)</label><input id="pAngleY" type="range" min="-100" max="100" value="0"><output></output></div>
+  <div class="row"><label>歪头</label><input id="pAngleZ" type="range" min="-100" max="100" value="0"><output></output></div>
+  <div class="row"><label>身体 X</label><input id="pBodyX" type="range" min="-100" max="100" value="0"><output></output></div>
+  <div class="row"><label>呼吸</label><input id="pBreath" type="range" min="0" max="100" value="35"><output></output></div>
+  <div class="btns">
+    <button id="btnSweep">极限测试</button>
+    <button id="btnFollow" class="on">鼠标跟随</button>
+    <button id="btnBg">背景: 棋盘</button>
+  </div>
+  <div class="hint">拖动画布 / 移动鼠标 = 转头。极限测试会把角度推到 ±100 看破绽。</div>
+</div>
+
+<div id="layers"><h2>图层（可关掉看破绽）</h2></div>
+<div id="stats"></div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let meta = null, imgs = [], vis = [];
+let W = 1536, H = 1536;
+const params = { AngleX:0, AngleY:0, AngleZ:0, BodyAngleX:0, Breath:35 };
+
+// ---------- 弹簧 ----------
+class Spring {
+  constructor(stiff, damp, target=0) {
+    this.k = stiff; this.d = damp; this.v = 0; this.x = target; this.t = target;
+  }
+  step(dt, target) {
+    this.t = target;
+    const a = (this.t - this.x) * this.k - this.v * this.d;
+    this.v += a * dt;
+    this.x += this.v * dt;
+    return this.x;
+  }
+}
+
+// 每层的“深度”（离头部竖轴的距离，px）。转头时按 depth*sin(yaw) 横向位移 —— 这就是伪 3D 的全部秘密。
+// 数值按头部宽约 480px 的卡通比例：鼻尖最靠前、脸的轮廓最少、后发在轴后侧所以位移小。
+const DEPTH = {
+  'nose': 42, 'mouth': 30,
+  'eyebrow-l': 22, 'eyebrow-r': 22,
+  'eyelash-l': 24, 'eyelash-r': 24,
+  'eyewhite-l': 22, 'eyewhite-r': 22,
+  'irides-l': 26, 'irides-r': 26,
+  'face': 0, 'ears-l': 12, 'ears-r': 12,
+  'front hair-bangs': 34, 'front hair-L': 36, 'front hair-R': 36, 'ahoge': 30,
+  'back hair': -8,
+  'neck': 10, 'neckwear': 4, 'topwear': 6, 'handwear-l': 6, 'handwear-r': 6,
+};
+const HEAD_SHIFT = 26;   // 整个头部相对身体的横移（转头时头会探出去一点）
+// 各层自己的旋转枢轴（不填就用 头部/身体 的默认枢轴）
+const PIVOT = {
+  'neckwear':    [780, 962],   // 领结：钉在结上，下摆摆
+  'front hair-L':[585, 660],   // 侧发：钉在根部
+  'front hair-R':[925, 660],
+  'ahoge':       [730, 268],   // 呆毛：钉在发根
+  'front hair-bangs':[768, 300],
+};
+// 会甩动的部件：弹簧刚度 / 阻尼 / 滞后 / 弯曲量
+const SWING = {
+  'back hair':       { k:30, d:8.0, lag:1.0,  bend:0.55 },
+  'front hair-bangs':{ k:38, d:9.5, lag:0.55, bend:0.18 },
+  'front hair-L':    { k:30, d:8.5, lag:0.85, bend:0.45 },
+  'front hair-R':    { k:30, d:8.5, lag:0.85, bend:0.45 },
+  'ahoge':           { k:55, d:6.0, lag:1.5,  bend:0.9  },
+  'neckwear':        { k:22, d:6.5, lag:1.2,  bend:0.55 },
+};
+const springs = {};
+const HEAD_LAYERS = new Set(['ears-l','ears-r','face','mouth','nose','eyewhite-l','eyewhite-r',
+  'irides-l','irides-r','eyebrow-l','eyebrow-r','eyelash-l','eyelash-r',
+  'front hair','back hair','front hair-bangs','front hair-L','front hair-R','ahoge']);
+const HEAD_PIVOT = [768, 790];   // 颈部
+const BODY_PIVOT = [768, 1400];  // 腰部
+
+function init() {
+  for (const k in SWING) springs[k] = new Spring(SWING[k].k, SWING[k].d, 0);
+}
+
+// ---------- 绘制 ----------
+function drawLayer(it, dx, dy, rotDeg, pivot, bend, bendFromTop, sx) {
+  const img = imgs[it.z];
+  if (!img) return;
+  ctx.save();
+  if (rotDeg || (sx && Math.abs(sx - 1) > 1e-4)) {
+    ctx.translate(pivot[0] + dx, pivot[1] + dy);
+    if (rotDeg) ctx.rotate(rotDeg * Math.PI / 180);
+    if (sx && Math.abs(sx - 1) > 1e-4) ctx.scale(sx, 1);
+    ctx.translate(-(pivot[0] + dx), -(pivot[1] + dy));
+  } else if (dx || dy) {
+    ctx.translate(dx, dy);
+  }
+  if (Math.abs(bend) < 0.02) {
+    ctx.drawImage(img, it.x, it.y);
+  } else {
+    // 竖向条带弯曲：越往下位移越大（二次）。细分要够密 + 分数坐标，否则会有锯齿
+    const N = 64, x = it.x, y = it.y, w = it.w, h = it.h;
+    const stripH = h / N;
+    for (let i = 0; i < N; i++) {
+      const sy = i * stripH;
+      const t = bendFromTop ? (1 - (sy + stripH / 2) / h) : ((sy + stripH / 2) / h);
+      const off = bend * 42 * t * t;
+      const sh = (i === N - 1) ? stripH : stripH + 0.75;
+      ctx.drawImage(img, 0, sy, w, stripH, x + off, y + sy, w, sh);
+    }
+  }
+  ctx.restore();
+}
+
+let last = performance.now();
+let t0 = performance.now();
+let sweepT = -1, follow = true, bgMode = 0, mouseX = 0, mouseY = 0;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const time = (now - t0) / 1000;
+
+  // 目标参数
+  let tx = params.AngleX, ty = params.AngleY, tz = params.AngleZ, tb = params.BodyAngleX;
+  if (sweepT >= 0) {
+    const p = ((now - sweepT) / 1000) % 8;       // 8 秒一个循环
+    tx = 62 * Math.sin(p * 0.8);
+    ty = 45 * Math.sin(p * 0.55 + 1.2);
+    tz = 40 * Math.sin(p * 0.35);
+    tb = 55 * Math.sin(p * 0.45 + 0.7);
+  } else if (follow) {
+    tx = mouseX * 100; ty = mouseY * 100;
+  }
+  // ---- 伪 3D 转头：AngleX 就是“左右转头”，靠各层深度不同做视差 ----
+  const yawDeg = tx;                                  // ±100 映射为 ±100°（极限测试用）
+  const yaw = yawDeg * Math.PI / 180;
+  const sn = Math.sin(yaw);                           // -1..1
+  const cs = Math.cos(yaw);
+  const pitch = ty * Math.PI / 180;
+  const tiltA = tz * 0.10;                            // 侧倾：幅度很小，只做“歪头”
+  const bodyA = tb * 0.14;
+  const breath = params.Breath / 100;
+
+  // 转头角速度（用于头发滞后）
+  const yawVel = (yawDeg - (frame._y || 0)) / Math.max(dt, 1e-4) * Math.PI / 180;
+  frame._y = yawDeg;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // 背景
+  if (bgMode === 0) drawChecker();
+  else if (bgMode === 1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); }
+  else if (bgMode === 2) { ctx.fillStyle = '#0c0d10'; ctx.fillRect(0, 0, W, H); }
+
+  // 呼吸：整体轻微缩放 + 上下浮动
+  const bs = 1 + breath * 0.008 * Math.sin(time * 1.6);
+  const by = breath * 3 * Math.sin(time * 1.6);
+  ctx.save();
+  ctx.translate(768, 1400); ctx.scale(bs, bs); ctx.translate(-768, -1400 + by);
+
+  const order = meta.layers;
+  for (let i = 0; i < order.length; i++) {
+    const it = order[i];
+    if (!vis[i]) continue;
+    const name = it.name;
+    const inHead = HEAD_LAYERS.has(name);
+    const dep = DEPTH[name] || 0;
+
+    // 视差位移：头部整体先横移，各部件再按自己的深度小幅错动
+    let dx = (dep + (inHead ? HEAD_SHIFT : 0)) * sn;
+    let dy = -dep * 0.30 * Math.sin(pitch);
+    let rot = inHead ? tiltA : bodyA;
+    let bend = 0, bendFromTop = false;
+    let sx = 1;
+
+    // 脸部与耳朵做水平压缩，制造“转过去变窄”的透视
+    if (inHead && name !== 'front hair' && name !== 'back hair') {
+      sx = 1 - 0.075 * Math.abs(sn);
+    }
+    // 颈部只跟着头走一小部分，并保留被下巴/衣领裁切的错觉
+    if (name === 'neck') { rot += tiltA * 0.4; }
+
+    // 头发/领带的滞后甩动
+    const sw = SWING[name];
+    if (sw) {
+      const s = springs[name];
+      const ang = s.step(dt, -yawVel * 0.9 * sw.lag);
+      dx += -ang * 14 * sw.lag;
+      bend += ang * sw.bend;
+      bendFromTop = false;      // 全部改成“钉在根部、向下摆”
+    }
+
+    const pv = PIVOT[name] || (inHead ? HEAD_PIVOT : BODY_PIVOT);
+    drawLayer(it, dx, dy, rot, pv, bend, bendFromTop, sx);
+  }
+  ctx.restore();
+
+  requestAnimationFrame(frame);
+}
+
+function drawChecker() {
+  const s = 24;
+  ctx.fillStyle = '#e9e9ee'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#d6d6de';
+  for (let y = 0; y < H; y += s)
+    for (let x = (y / s) % 2 ? s : 0; x < W; x += s * 2)
+      ctx.fillRect(x, y, s, s);
+}
+
+// ---------- 交互 ----------
+function setupUI() {
+  const box = document.getElementById('layers');
+  meta.layers.forEach((it, i) => {
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = true;
+    cb.onchange = () => { vis[i] = cb.checked; };
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(it.name));
+    box.appendChild(lab);
+  });
+
+  document.querySelectorAll('#hud input[type=range]').forEach(inp => {
+    const out = inp.nextElementSibling;
+    const set = () => {
+      const key = inp.id.slice(1);
+      params[key] = +inp.value;
+      out.textContent = inp.value;
+    };
+    inp.addEventListener('input', set); set();
+  });
+
+  const bs = document.getElementById('btnSweep');
+  bs.onclick = () => {
+    if (sweepT >= 0) { sweepT = -1; bs.classList.remove('on'); }
+    else { sweepT = performance.now(); bs.classList.add('on'); }
+  };
+  const bf = document.getElementById('btnFollow');
+  bf.onclick = () => { follow = !follow; bf.classList.toggle('on', follow); };
+  const bb = document.getElementById('btnBg');
+  bb.onclick = () => {
+    bgMode = (bgMode + 1) % 3;
+    bb.textContent = '背景: ' + ['棋盘', '白', '黑'][bgMode];
+  };
+
+  const stage = document.getElementById('stage');
+  stage.addEventListener('mousemove', e => {
+    const r = cv.getBoundingClientRect();
+    mouseX = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1));
+    mouseY = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1));
+  });
+  stage.addEventListener('mouseleave', () => { mouseX = 0; mouseY = 0; });
+}
+
+// ---------- 加载 ----------
+fetch('layers.json').then(r => r.json()).then(async j => {
+  meta = j; W = j.canvas[0]; H = j.canvas[1];
+  cv.width = W; cv.height = H;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  vis = new Array(meta.layers.length).fill(true);
+  imgs = new Array(meta.layers.length);
+  await Promise.all(meta.layers.map((it, i) => new Promise(res => {
+    const im = new Image();
+    im.onload = () => { imgs[i] = im; res(); };
+    im.onerror = () => { console.error('加载失败', it.file); res(); };
+    im.src = 'layers/' + it.file;
+  })));
+  init(); setupUI();
+  document.getElementById('stats').textContent =
+    W + '×' + H + '  ·  ' + meta.layers.length + ' 层  ·  ' + location.href.split('/').slice(-1)[0];
+  requestAnimationFrame(frame);
+}).catch(e => {
+  document.getElementById('stats').textContent = '加载失败: ' + e.message;
+});
+</script>
+</body>
+</html>

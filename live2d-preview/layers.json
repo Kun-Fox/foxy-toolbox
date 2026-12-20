@@ -1,0 +1,215 @@
+{
+ "canvas": [
+  1536,
+  1536
+ ],
+ "layers": [
+  {
+   "name": "back hair",
+   "file": "00_back_hair.png",
+   "x": 366,
+   "y": 214,
+   "w": 802,
+   "h": 1299,
+   "z": 0
+  },
+  {
+   "name": "handwear-r",
+   "file": "01_handwear-r.png",
+   "x": 405,
+   "y": 855,
+   "w": 244,
+   "h": 681,
+   "z": 1
+  },
+  {
+   "name": "handwear-l",
+   "file": "02_handwear-l.png",
+   "x": 892,
+   "y": 856,
+   "w": 240,
+   "h": 680,
+   "z": 2
+  },
+  {
+   "name": "neck",
+   "file": "03_neck.png",
+   "x": 660,
+   "y": 602,
+   "w": 228,
+   "h": 303,
+   "z": 3
+  },
+  {
+   "name": "topwear",
+   "file": "04_topwear.png",
+   "x": 515,
+   "y": 785,
+   "w": 513,
+   "h": 751,
+   "z": 4
+  },
+  {
+   "name": "neckwear",
+   "file": "05_neckwear.png",
+   "x": 690,
+   "y": 940,
+   "w": 180,
+   "h": 381,
+   "z": 5
+  },
+  {
+   "name": "ears-r",
+   "file": "06_ears-r.png",
+   "x": 874,
+   "y": 163,
+   "w": 191,
+   "h": 246,
+   "z": 6
+  },
+  {
+   "name": "ears-l",
+   "file": "07_ears-l.png",
+   "x": 468,
+   "y": 168,
+   "w": 204,
+   "h": 241,
+   "z": 7
+  },
+  {
+   "name": "face",
+   "file": "08_face.png",
+   "x": 579,
+   "y": 264,
+   "w": 388,
+   "h": 494,
+   "z": 8
+  },
+  {
+   "name": "mouth",
+   "file": "09_mouth.png",
+   "x": 744,
+   "y": 687,
+   "w": 60,
+   "h": 11,
+   "z": 9
+  },
+  {
+   "name": "nose",
+   "file": "10_nose.png",
+   "x": 766,
+   "y": 627,
+   "w": 15,
+   "h": 22,
+   "z": 10
+  },
+  {
+   "name": "eyewhite-r",
+   "file": "11_eyewhite-r.png",
+   "x": 630,
+   "y": 562,
+   "w": 95,
+   "h": 64,
+   "z": 11
+  },
+  {
+   "name": "eyewhite-l",
+   "file": "12_eyewhite-l.png",
+   "x": 827,
+   "y": 561,
+   "w": 91,
+   "h": 63,
+   "z": 12
+  },
+  {
+   "name": "irides-r",
+   "file": "13_irides-r.png",
+   "x": 652,
+   "y": 565,
+   "w": 63,
+   "h": 61,
+   "z": 13
+  },
+  {
+   "name": "irides-l",
+   "file": "14_irides-l.png",
+   "x": 836,
+   "y": 561,
+   "w": 62,
+   "h": 63,
+   "z": 14
+  },
+  {
+   "name": "eyebrow-l",
+   "file": "15_eyebrow-l.png",
+   "x": 828,
+   "y": 493,
+   "w": 98,
+   "h": 28,
+   "z": 15
+  },
+  {
+   "name": "eyebrow-r",
+   "file": "16_eyebrow-r.png",
+   "x": 614,
+   "y": 495,
+   "w": 97,
+   "h": 33,
+   "z": 16
+  },
+  {
+   "name": "eyelash-r",
+   "file": "17_eyelash-r.png",
+   "x": 608,
+   "y": 547,
+   "w": 118,
+   "h": 66,
+   "z": 17
+  },
+  {
+   "name": "eyelash-l",
+   "file": "18_eyelash-l.png",
+   "x": 822,
+   "y": 546,
+   "w": 120,
+   "h": 65,
+   "z": 18
+  },
+  {
+   "name": "front hair-bangs",
+   "file": "19_front_hair-bangs.png",
+   "x": 518,
+   "y": 174,
+   "w": 495,
+   "h": 953,
+   "z": 19
+  },
+  {
+   "name": "front hair-L",
+   "file": "20_front_hair-L.png",
+   "x": 519,
+   "y": 620,
+   "w": 132,
+   "h": 499,
+   "z": 20
+  },
+  {
+   "name": "front hair-R",
+   "file": "21_front_hair-R.png",
+   "x": 858,
+   "y": 620,
+   "w": 149,
+   "h": 507,
+   "z": 21
+  },
+  {
+   "name": "ahoge",
+   "file": "22_ahoge.png",
+   "x": 651,
+   "y": 148,
+   "w": 160,
+   "h": 121,
+   "z": 22
+  }
+ ]
+}

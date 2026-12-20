@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foxy 声音盲听对比 · Azure 晓伊 +10%</title>
+<style>
+  :root { color-scheme: dark; --bg:#120f0c; --card:#1e1813; --line:#3a2c20; --orange:#ff9b54; --muted:#b9aa9b; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:48px 24px 80px; background:radial-gradient(circle at 50% -20%, #3a1d10, var(--bg) 50%); color:#f4ece4; font-family:system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 900px; margin:0 auto; }
+  h1 { margin:0 0 8px; font-size:30px; letter-spacing:.02em; }
+  .sub { color:var(--muted); line-height:1.7; margin:0 0 28px; }
+  .tag { display:inline-block; border:1px solid #6b4a33; color:var(--orange); border-radius:999px; padding:4px 10px; font-size:12px; margin-right:8px; }
+  .card { background:linear-gradient(180deg, #231b15, var(--card)); border:1px solid var(--line); border-radius:18px; padding:20px; margin:16px 0; box-shadow:0 12px 40px #0006; }
+  .line { display:flex; gap:14px; align-items:flex-start; margin-bottom:16px; }
+  .num { flex:0 0 auto; font-size:12px; color:#24160e; background:var(--orange); border-radius:6px; padding:2px 7px; font-weight:700; }
+  .line p { margin:0; font-size:18px; line-height:1.5; }
+  .players { display:grid; gap:12px; }
+  .player { display:grid; gap:6px; padding:12px; border:1px solid #33261c; border-radius:12px; background:#17120e; }
+  .player span { color:var(--muted); font-size:13px; }
+  audio { width:100%; height:40px; }
+  .reveal { display:none; margin-top:12px; color:#ffd2ad; font-size:13px; border-top:1px dashed #4b3828; padding-top:10px; }
+  .card.show .reveal { display:block; }
+  .bar { display:flex; gap:12px; align-items:center; margin:22px 0; flex-wrap:wrap; }
+  button { appearance:none; border:0; border-radius:10px; padding:12px 20px; background:var(--orange); color:#24160e; font-weight:700; cursor:pointer; font-size:15px; }
+  button.secondary { background:#2b2119; color:#f4ece4; border:1px solid #4a382a; }
+  .hint { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Foxy 声音盲听对比</h1>
+  <p class="sub"><span class="tag">盲听</span><span class="tag">同一句</span><span class="tag">Azure 原生 pitch=+10%</span></p>
+  <p class="sub">每句两个样本：当前 Foxy（晓墨 +15% 训练） vs 晓伊（Azure，pitch=+10%、rate=+5%）。这版是 Azure SSML 原生参数，不是上次的 Edge +25Hz。先听完 6 句再揭晓。</p>
+  <div class="bar"><button id="revealAll">揭晓全部答案</button><button class="secondary" id="playAll">按顺序试听</button><span class="hint">建议戴耳机；音量已统一到 -18 LUFS。</span></div>
+  
+  <section class="card" data-index="0">
+    <div class="line"><span class="num">01</span><p>你回来啦，今天想我了吗？</p></div>
+    <div class="players">
+      <label class="player"><span>样本 A</span><audio controls preload="metadata" src="norm/azure-xiaoyi-01.wav"></audio></label>
+      <label class="player"><span>样本 B</span><audio controls preload="metadata" src="norm/foxy-01.wav"></audio></label>
+    </div>
+    <div class="reveal">A = 晓伊 Azure +10%；B = 当前 Foxy</div>
+  </section>
+  <section class="card" data-index="1">
+    <div class="line"><span class="num">02</span><p>别熬夜了，快去睡觉，我在这里陪着你。</p></div>
+    <div class="players">
+      <label class="player"><span>样本 A</span><audio controls preload="metadata" src="norm/azure-xiaoyi-02.wav"></audio></label>
+      <label class="player"><span>样本 B</span><audio controls preload="metadata" src="norm/foxy-02.wav"></audio></label>
+    </div>
+    <div class="reveal">A = 晓伊 Azure +10%；B = 当前 Foxy</div>
+  </section>
+  <section class="card" data-index="2">
+    <div class="line"><span class="num">03</span><p>哼，才不是特意等你的，只是刚好有空而已。</p></div>
+    <div class="players">
+      <label class="player"><span>样本 A</span><audio controls preload="metadata" src="norm/azure-xiaoyi-03.wav"></audio></label>
+      <label class="player"><span>样本 B</span><audio controls preload="metadata" src="norm/foxy-03.wav"></audio></label>
+    </div>
+    <div class="reveal">A = 晓伊 Azure +10%；B = 当前 Foxy</div>
+  </section>
+  <section class="card" data-index="3">
+    <div class="line"><span class="num">04</span><p>你干嘛突然凑这么近，吓我一跳。</p></div>
+    <div class="players">
+      <label class="player"><span>样本 A</span><audio controls preload="metadata" src="norm/azure-xiaoyi-04.wav"></audio></label>
+      <label class="player"><span>样本 B</span><audio controls preload="metadata" src="norm/foxy-04.wav"></audio></label>
+    </div>
+    <div class="reveal">A = 晓伊 Azure +10%；B = 当前 Foxy</div>
+  </section>
+  <section class="card" data-index="4">
+    <div class="line"><span class="num">05</span><p>今天也要一起打游戏吗？我等你很久了。</p></div>
+    <div class="players">
+      <label class="player"><span>样本 A</span><audio controls preload="metadata" src="norm/foxy-05.wav"></audio></label>
+      <label class="player"><span>样本 B</span><audio controls preload="metadata" src="norm/azure-xiaoyi-05.wav"></audio></label>
+    </div>
+    <div class="reveal">A = 当前 Foxy；B = 晓伊 Azure +10%</div>
+  </section>
+  <section class="card" data-index="5">
+    <div class="line"><span class="num">06</span><p>诶，你刚刚是不是偷偷笑了？</p></div>
+    <div class="players">
+      <label class="player"><span>样本 A</span><audio controls preload="metadata" src="norm/foxy-06.wav"></audio></label>
+      <label class="player"><span>样本 B</span><audio controls preload="metadata" src="norm/azure-xiaoyi-06.wav"></audio></label>
+    </div>
+    <div class="reveal">A = 当前 Foxy；B = 晓伊 Azure +10%</div>
+  </section>
+</div>
+<script>
+const cards = [...document.querySelectorAll('.card')]
+document.getElementById('revealAll').onclick = () => cards.forEach((card) => card.classList.add('show'))
+document.getElementById('playAll').onclick = async () => {
+  for (const card of cards) {
+    for (const audio of card.querySelectorAll('audio')) {
+      await new Promise((resolve) => {
+        audio.currentTime = 0
+        audio.onended = resolve
+        audio.play().catch(resolve)
+      })
+    }
+  }
+}
+</script>
+</body>
+</html>

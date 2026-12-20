@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Foxy 声音工作台</title>
+<style>
+  :root {
+    --bg: #0d0b0a;
+    --panel: #181310;
+    --panel2: #211a15;
+    --line: #3a2b21;
+    --text: #f6eadf;
+    --muted: #b7a395;
+    --orange: #ff8a3d;
+    --orange2: #ffc078;
+    --pink: #ff6f91;
+    --green: #8bd49c;
+    --blue: #82c7ff;
+    --red: #ff7b7b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    background:
+      radial-gradient(900px 520px at 10% -10%, #3a2114 0%, transparent 60%),
+      radial-gradient(800px 460px at 100% 0%, #2a1520 0%, transparent 55%),
+      var(--bg);
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { max-width: 1420px; margin: 0 auto; padding: 28px 22px 54px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .fox {
+    width: 58px; height: 58px; border-radius: 17px; display: grid; place-items: center;
+    font-size: 36px; background: linear-gradient(145deg, #3a2518, #241711);
+    border: 1px solid #4a3324; box-shadow: 0 14px 34px #0008;
+  }
+  h1 { font-size: 27px; margin: 0; letter-spacing: .4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 5px; }
+  .statusbar { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill {
+    font-size: 12px; color: var(--muted); border: 1px solid #4a3527;
+    background: #1d1612; padding: 7px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .pill.good { color: var(--green); border-color: #315c3d; }
+  .pill.bad { color: var(--red); border-color: #5d3030; }
+  .card {
+    background: linear-gradient(180deg, rgba(33,26,22,.97), rgba(24,19,16,.97));
+    border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 50px #0005;
+  }
+  .pad { padding: 18px; }
+  h2 { margin: 0 0 4px; font-size: 17px; }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.6; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 13px 0 6px; }
+  textarea, input[type="text"], input[type="password"], select {
+    width: 100%; color: var(--text); background: #110e0c; border: 1px solid #3b2d24;
+    border-radius: 11px; padding: 11px 12px; font: inherit; outline: none;
+  }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.65; }
+  textarea:focus, input:focus, select:focus { border-color: var(--orange); box-shadow: 0 0 0 3px #ff8a3d22; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1.2fr .8fr .8fr; gap: 12px; }
+  .script-card { margin-bottom: 18px; }
+  .quick { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 9px; }
+  .quick button {
+    border: 1px solid #4a3527; background: #211812; color: var(--orange2);
+    border-radius: 999px; padding: 7px 11px; font-size: 12px; cursor: pointer;
+  }
+  .quick button:hover { border-color: var(--orange); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .engine { font-size: 11px; letter-spacing: .8px; color: var(--muted); }
+  .badge { font-size: 11px; border-radius: 999px; padding: 4px 8px; border: 1px solid #4a3527; color: var(--orange2); }
+  .badge.blue { color: var(--blue); border-color: #2d4e66; }
+  .slider-row { display: grid; grid-template-columns: 70px 1fr 72px; align-items: center; gap: 10px; margin: 10px 0; }
+  .slider-row .name { font-size: 12px; color: #ead9cb; }
+  .slider-row .val {
+    font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; color: var(--orange2);
+    background: #110e0c; border: 1px solid #3b2d24; border-radius: 7px; padding: 4px 6px;
+  }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; background: #3a2b21; border-radius: 99px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(145deg, var(--orange2), var(--orange)); cursor: pointer;
+  }
+  .actions { display: flex; gap: 9px; margin-top: 15px; flex-wrap: wrap; }
+  button.primary, button.ghost {
+    border-radius: 11px; padding: 11px 15px; font: inherit; font-weight: 600; cursor: pointer;
+    border: 1px solid #5a3a24;
+  }
+  button.primary { background: linear-gradient(135deg, var(--orange2), var(--orange)); color: #20120a; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { background: #211812; color: var(--orange2); }
+  button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+  .status { margin-top: 12px; min-height: 18px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .status.error { color: var(--red); }
+  .status.ok { color: var(--green); }
+  audio { width: 100%; margin-top: 12px; height: 40px; filter: invert(.9) hue-rotate(180deg); }
+  .audio-hidden { display: none; }
+  .download { display: none; color: var(--orange2); font-size: 12px; margin-top: 4px; }
+  .download.visible { display: inline-block; }
+  details { margin-top: 14px; border-top: 1px solid #2d231c; padding-top: 11px; }
+  summary { cursor: pointer; color: var(--orange2); font-size: 12px; }
+  pre {
+    white-space: pre-wrap; word-break: break-word; margin: 9px 0 0; padding: 10px;
+    background: #0b0908; border: 1px solid #2d231c; border-radius: 9px;
+    font-size: 11px; line-height: 1.55; color: #cdb9a8; max-height: 220px; overflow: auto;
+  }
+  .split-note { color: var(--muted); font-size: 11px; line-height: 1.6; margin-top: 6px; }
+  .compare {
+    margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  }
+  .compare .card { min-height: 100%; }
+  .compare-title { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--orange2); }
+  .empty { color: var(--muted); font-size: 12px; padding: 20px 0; text-align: center; }
+  .field-note { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 5px; }
+  .warn { color: #ffcc88; }
+  .tiny { font-size: 11px; color: var(--muted); }
+  @media (max-width: 980px) {
+    .grid, .compare, .row3 { grid-template-columns: 1fr; }
+    .statusbar { margin-left: 0; width: 100%; justify-content: flex-start; }
+    header { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="fox">🦊</div>
+    <div>
+      <h1>Foxy 声音工作台</h1>
+      <div class="sub">Azure 晓伊/晓墨/晓晓 · 本地 GPT-SoVITS · 同一句话直接对比</div>
+    </div>
+    <div class="statusbar">
+      <span id="azurePill" class="pill">Azure 未配置</span>
+      <span id="gptPill" class="pill">GPT-SoVITS 检查中</span>
+      <span id="buildPill" class="pill">本地运行</span>
+    </div>
+  </header>
+
+  <section class="card script-card pad">
+    <div class="card-head">
+      <div>
+        <h2>台词</h2>
+        <div class="hint">两边共用这句。Azure 是云端原生参数，GPT-SoVITS 是你训练好的本地音色。</div>
+      </div>
+      <span class="badge" id="charCount">0 字</span>
+    </div>
+    <textarea id="text" spellcheck="false">你回来啦，今天想我了吗？</textarea>
+    <div class="quick">
+      <button data-phrase="你回来啦，今天想我了吗？">日常</button>
+      <button data-phrase="哼，才不是特意等你的，只是刚好有空而已。">傲娇</button>
+      <button data-phrase="别熬夜了，快去睡觉，我在这里陪着你。">温柔</button>
+      <button data-phrase="真的吗？那也太厉害了吧，快给我讲讲！">高昂</button>
+      <button data-phrase="欸？你刚刚是不是偷偷笑了？">疑惑</button>
+    </div>
+    <div class="actions">
+      <button class="primary" id="bothBtn">两边都生成</button>
+      <button class="ghost" id="clearBtn">清空音频</button>
+      <span class="tiny" id="globalStatus"></span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card pad">
+      <div class="card-head">
+        <div>
+          <h2>Azure 语音</h2>
+          <div class="hint">支持 style、styledegree、rate、pitch。Key 只保存在当前进程内存，不写入磁盘。</div>
+        </div>
+        <span class="badge" id="azureBadge">Cloud</span>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="azureKey">Azure Speech Key</label>
+          <input id="azureKey" type="password" placeholder="留空则用 AZURE_SPEECH_KEY 环境变量" autocomplete="off" />
+          <div class="field-note" id="keyNote">不会保存到 settings.json 或浏览器 localStorage。</div>
+        </div>
+        <div>
+          <label for="azureRegion">Region</label>
+          <input id="azureRegion" type="text" value="eastasia" />
+          <div class="field-note">你的资源之前是 eastasia。</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="azureVoice">音色</label>
+          <select id="azureVoice"></select>
+        </div>
+        <div>
+          <label for="azureStyle">Style</label>
+          <select id="azureStyle"></select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="azureRole">Role（可选）</label>
+          <select id="azureRole"></select>
+        </div>
+        <div>
+          <label for="azureDegree">Style degree</label>
+          <div class="slider-row" style="margin:0">
+            <span class="name">强度</span>
+            <input id="azureDegree" type="range" min="0.01" max="2" step="0.01" value="1.1" />
+            <output class="val" id="azureDegreeVal">1.10</output>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-row"><span class="name">rate</span><input id="azureRate" type="range" min="-50" max="50" step="1" value="5" /><output class="val" id="azureRateVal">+5%</output></div>
+      <div class="slider-row"><span class="name">pitch</span><input id="azurePitch" type="range" min="-50" max="50" step="1" value="10" /><output class="val" id="azurePitchVal">+10%</output></div>
+      <div class="slider-row"><span class="name">volume</span><input id="azureVolume" type="range" min="-50" max="50" step="1" value="0" /><output class="val" id="azureVolumeVal">+0%</output></div>
+
+      <div class="actions">
+        <button class="primary" id="azureBtn">生成 Azure</button>
+        <button class="ghost" id="azureStop">停止</button>
+        <button class="ghost" id="azurePresetGood">开心男孩 1.1</button>
+      </div>
+      <div class="status" id="azureStatus"></div>
+      <audio id="azureAudio" class="audio-hidden" controls></audio>
+      <a id="azureDownload" class="download" download="foxy-azure.wav">下载 Azure WAV</a>
+
+      <details>
+        <summary>查看生成的 SSML</summary>
+        <pre id="ssmlPreview"></pre>
+      </details>
+      <div class="split-note">提示：标准 Xiaoyi 支持 <b>affectionate</b> 和完整 prosody；Dragon HD 不支持 prosody，不建议在这里试。</div>
+    </section>
+
+    <section class="card pad">
+      <div class="card-head">
+        <div>
+          <h2>GPT-SoVITS</h2>
+          <div class="hint">使用你训练的 Foxy e8 + GPT e14；API 默认 9880。这里只做推理，不训练。</div>
+        </div>
+        <span class="badge blue" id="gptBadge">Local</span>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="gptUrl">API 地址</label>
+          <input id="gptUrl" type="text" value="http://127.0.0.1:9880" />
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button class="ghost" id="gptCheck" style="width:100%">检查 API</button>
+        </div>
+      </div>
+      <div class="field-note" id="gptNote">需要先启动 GPT-SoVITS api_v2.py；否则这里会显示离线。</div>
+
+      <label for="refSelect">参考音频</label>
+      <select id="refSelect"></select>
+      <input id="refAudio" type="text" style="margin-top:7px" placeholder="或手动输入 WAV 绝对路径" />
+      <div class="field-note">参考音决定音色和一部分语气。想更活泼，换成开心/撒娇的参考音。</div>
+
+      <label for="promptText">参考文本</label>
+      <textarea id="promptText" style="min-height:64px">我等你一会儿了，你那边安静吗，先歇一会儿再说喵。</textarea>
+
+      <div class="row">
+        <div>
+          <label for="textLang">文本语言</label>
+          <select id="textLang"><option value="zh" selected>中文 zh</option><option value="en">English</option><option value="ja">日本語</option></select>
+        </div>
+        <div>
+          <label for="promptLang">参考语言</label>
+          <select id="promptLang"><option value="zh" selected>中文 zh</option><option value="en">English</option><option value="ja">日本語</option></select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="splitMethod">切句方式</label>
+          <select id="splitMethod"><option value="cut5" selected>cut5（推荐）</option><option value="cut0">cut0（不切）</option><option value="cut1">cut1</option><option value="cut2">cut2</option></select>
+        </div>
+        <div>
+          <label for="batchSize">batch size</label>
+          <select id="batchSize"><option value="1" selected>1</option><option value="2">2</option><option value="4">4</option></select>
+        </div>
+      </div>
+
+      <details>
+        <summary>高级采样（解决断气 / 平淡 / 小噪音）</summary>
+        <div class="row">
+          <div>
+            <label for="temperature">temperature</label>
+            <input id="temperature" type="text" value="1.0" />
+            <div class="field-note">越低越稳但更平；0.7–0.9 降噪，1.1–1.3 更活但可能更飘。</div>
+          </div>
+          <div>
+            <label for="topK">top_k / top_p</label>
+            <div class="row" style="gap:8px">
+              <input id="topK" type="text" value="15" />
+              <input id="topP" type="text" value="1.0" />
+            </div>
+            <div class="field-note">默认 15 / 1.0；降 top_k 到 8–12 可减少小噪音。</div>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="speedFactor">speed_factor</label>
+            <input id="speedFactor" type="text" value="1.0" />
+            <div class="field-note">1.05–1.10 更利落；太高会赶。</div>
+          </div>
+          <div>
+            <label for="fragmentInterval">fragment_interval</label>
+            <input id="fragmentInterval" type="text" value="0.3" />
+            <div class="field-note">0.25–0.35 控制句间停顿；断气可试 0.35。</div>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="repetitionPenalty">repetition_penalty</label>
+            <input id="repetitionPenalty" type="text" value="1.35" />
+            <div class="field-note">1.3–1.4 减少重复；太高会咬字怪。</div>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button class="ghost" id="highEnergyPreset" style="width:100%">高能参考参数</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button class="primary" id="gptBtn">生成 GPT-SoVITS</button>
+        <button class="ghost" id="gptStop">停止</button>
+        <button class="ghost" id="copyCmd">复制启动命令</button>
+      </div>
+      <div class="status" id="gptStatus"></div>
+      <audio id="gptAudio" class="audio-hidden" controls></audio>
+      <a id="gptDownload" class="download" download="foxy-gpt.wav">下载 GPT WAV</a>
+      <div class="split-note">当前 API 加载的是 `tts_infer_foxy_gpt.yaml`：GPT `foxy-e14.ckpt` + SoVITS `foxy_e8_s3200.pth`。换模型需要改配置并重启 API。</div>
+    </section>
+  </div>
+
+  <section class="compare">
+    <div class="card pad">
+      <div class="compare-title">🅰️ Azure 结果</div>
+      <div class="empty" id="azureEmpty">还没有生成。</div>
+      <audio id="azureCompare" class="audio-hidden" controls></audio>
+    </div>
+    <div class="card pad">
+      <div class="compare-title">🅱️ GPT-SoVITS 结果</div>
+      <div class="empty" id="gptEmpty">还没有生成。</div>
+      <audio id="gptCompare" class="audio-hidden" controls></audio>
+    </div>
+  </section>
+
+  <div class="tiny" style="margin-top:18px; line-height:1.8">
+    安全：Azure Key 只在浏览器内存和本地 Python 进程内存中使用，不写入文件；GPT-SoVITS 地址只允许 127.0.0.1/localhost。
+    Azure 输出用于训练模型前，请自行确认语音条款和角色/声优授权。
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = {
+  health: null,
+  azureObjectUrl: null,
+  gptObjectUrl: null,
+  azureController: null,
+  gptController: null,
+};
+
+const STYLE_LABELS = {
+  general: '自然', affectionate: '撒娇', cheerful: '开心', gentle: '温柔', embarrassed: '害羞',
+  serious: '认真', sad: '难过', angry: '生气', fearful: '害怕', disgruntled: '不满',
+  calm: '平静', chat: '闲聊', assistant: '助手', customerservice: '客服', friendly: '友好',
+  lyrical: '抒情', newscast: '播音', sorry: '抱歉', whispering: '耳语'
+};
+const ROLE_LABELS = {
+  '': '不指定', YoungAdultFemale: '年轻女性', OlderAdultFemale: '年长女性', Girl: '女孩',
+  Boy: '男孩', YoungAdultMale: '年轻男性', OlderAdultMale: '年长男性'
+};
+
+function signed(n, unit) {
+  const value = Number(n) || 0;
+  return (value >= 0 ? '+' : '') + Math.round(value) + unit;
+}
+function setStatus(el, text, kind = '') {
+  el.textContent = text || '';
+  el.className = 'status ' + kind;
+}
+function setAudio(audioEl, downloadEl, compareEl, emptyEl, blobUrl, name) {
+  audioEl.src = blobUrl;
+  audioEl.classList.remove('audio-hidden');
+  compareEl.src = blobUrl;
+  compareEl.classList.remove('audio-hidden');
+  if (emptyEl) emptyEl.style.display = 'none';
+  downloadEl.href = blobUrl;
+  downloadEl.download = name;
+  downloadEl.classList.add('visible');
+  audioEl.play().catch(() => {});
+}
+function clearAudio(audioEl, compareEl, emptyEl, downloadEl) {
+  audioEl.pause();
+  audioEl.removeAttribute('src');
+  audioEl.classList.add('audio-hidden');
+  compareEl.pause();
+  compareEl.removeAttribute('src');
+  compareEl.classList.add('audio-hidden');
+  if (emptyEl) emptyEl.style.display = '';
+  if (downloadEl) { downloadEl.removeAttribute('href'); downloadEl.classList.remove('visible'); }
+}
+
+function buildSsml() {
+  const text = $('text').value.trim();
+  const voice = $('azureVoice').value;
+  const style = $('azureStyle').value;
+  const degree = Number($('azureDegree').value).toFixed(2);
+  const role = $('azureRole').value;
+  const rate = signed($('azureRate').value, '%');
+  const pitch = signed($('azurePitch').value, '%');
+  const volume = signed($('azureVolume').value, '%');
+  const body = escapeXml(text);
+  const prosody = `<prosody rate="${rate}" pitch="${pitch}" volume="${volume}">${body}</prosody>`;
+  let inner = prosody;
+  if (style && style !== 'general') {
+    let attrs = ` style="${style}" styledegree="${degree}"`;
+    if (role) attrs += ` role="${role}"`;
+    inner = `<mstts:express-as${attrs}>${prosody}</mstts:express-as>`;
+  }
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="zh-CN"><voice name="${voice}">${inner}</voice></speak>`;
+}
+function escapeXml(s) {
+  return String(s || '').replace(/[<>&'"]/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+}
+function updatePreview() {
+  $('ssmlPreview').textContent = buildSsml();
+  $('charCount').textContent = `${$('text').value.trim().length} 字`;
+}
+
+function renderVoices() {
+  const select = $('azureVoice');
+  select.innerHTML = '';
+  for (const [id, info] of Object.entries(state.health.voices)) {
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = info.label;
+    select.appendChild(option);
+  }
+  select.value = 'zh-CN-XiaoyiNeural';
+  renderStyles();
+}
+function renderStyles() {
+  const voice = $('azureVoice').value;
+  const info = state.health.voices[voice];
+  const styles = info ? info.styles : ['general'];
+  const select = $('azureStyle');
+  select.innerHTML = '';
+  for (const style of styles) {
+    const option = document.createElement('option');
+    option.value = style;
+    option.textContent = `${STYLE_LABELS[style] || style} (${style})`;
+    select.appendChild(option);
+  }
+  select.value = styles.includes('general') ? 'general' : styles[0];
+  updatePreview();
+}
+function renderRoles() {
+  const select = $('azureRole');
+  select.innerHTML = '';
+  for (const role of (state.health.roles || [''])) {
+    const option = document.createElement('option');
+    option.value = role;
+    option.textContent = ROLE_LABELS[role] || role || '不指定';
+    select.appendChild(option);
+  }
+}
+function renderRefs() {
+  const refs = state.health.refs || [];
+  const select = $('refSelect');
+  select.innerHTML = '';
+  for (const item of refs) {
+    const option = document.createElement('option');
+    option.value = item.path;
+    option.textContent = item.label;
+    select.appendChild(option);
+  }
+  const fallback = 'D:/Documents/deepseek-harness/default-workspace/foxy-dataset/dataset/wav48/foxy_0001.wav';
+  const first = refs[0] ? refs[0].path : fallback;
+  select.value = first;
+  $('refAudio').value = first;
+}
+
+async function loadHealth() {
+  try {
+    const response = await fetch('/api/health');
+    const data = await response.json();
+    state.health = data;
+    renderVoices();
+    renderRoles();
+    renderRefs();
+    $('gptUrl').value = data.gptUrl || 'http://127.0.0.1:9880';
+    $('azurePill').textContent = data.azureKey ? 'Azure Key 已配置' : 'Azure Key 未配置';
+    $('azurePill').className = 'pill ' + (data.azureKey ? 'good' : 'bad');
+    $('keyNote').textContent = data.azureKey
+      ? '服务端已有环境变量 Key；这里留空即可。'
+      : '不会保存到 settings.json 或浏览器 localStorage；只存在当前进程内存。';
+    setGptPill(data.gptOnline);
+    updatePreview();
+  } catch (error) {
+    $('globalStatus').textContent = '无法连接本地服务：' + error.message;
+  }
+}
+function setGptPill(online) {
+  $('gptPill').textContent = online ? 'GPT-SoVITS 在线' : 'GPT-SoVITS 离线';
+  $('gptPill').className = 'pill ' + (online ? 'good' : 'bad');
+}
+async function checkGpt() {
+  const url = $('gptUrl').value.trim();
+  setStatus($('gptStatus'), '检查中…');
+  try {
+    const response = await fetch('/api/gpt/status?url=' + encodeURIComponent(url));
+    const data = await response.json();
+    setGptPill(data.online);
+    setStatus($('gptStatus'), data.online ? 'API 在线，可以生成。' : 'API 离线：先启动 api_v2.py。', data.online ? 'ok' : 'error');
+  } catch (error) {
+    setStatus($('gptStatus'), '检查失败：' + error.message, 'error');
+  }
+}
+
+async function generateAzure() {
+  const text = $('text').value.trim();
+  if (!text) { setStatus($('azureStatus'), '先写一句话。', 'error'); return; }
+  const key = $('azureKey').value.trim();
+  if (!key && !(state.health && state.health.azureKey)) {
+    setStatus($('azureStatus'), '先填 Azure Key。Key 不会保存。', 'error');
+    $('azureKey').focus();
+    return;
+  }
+  const payload = {
+    text, key,
+    region: $('azureRegion').value.trim() || 'eastasia',
+    voice: $('azureVoice').value,
+    style: $('azureStyle').value,
+    styledegree: Number($('azureDegree').value),
+    role: $('azureRole').value,
+    rate: Number($('azureRate').value),
+    pitch: Number($('azurePitch').value),
+    volume: Number($('azureVolume').value),
+  };
+  const btn = $('azureBtn');
+  btn.disabled = true;
+  setStatus($('azureStatus'), 'Azure 合成中…');
+  state.azureController = new AbortController();
+  try {
+    const response = await fetch('/api/azure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: state.azureController.signal,
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+    const blob = await response.blob();
+    if (state.azureObjectUrl) URL.revokeObjectURL(state.azureObjectUrl);
+    state.azureObjectUrl = URL.createObjectURL(blob);
+    setAudio($('azureAudio'), $('azureDownload'), $('azureCompare'), $('azureEmpty'), state.azureObjectUrl, 'foxy-azure.wav');
+    setStatus($('azureStatus'), `完成 · ${(blob.size / 1024).toFixed(1)} KB · ${payload.voice.split('-')[2]} / ${payload.style}`, 'ok');
+    $('azurePill').textContent = 'Azure Key 已配置';
+    $('azurePill').className = 'pill good';
+  } catch (error) {
+    if (error.name === 'AbortError') setStatus($('azureStatus'), '已停止。');
+    else setStatus($('azureStatus'), error.message, 'error');
+  } finally {
+    btn.disabled = false;
+    state.azureController = null;
+  }
+}
+
+async function generateGpt() {
+  const text = $('text').value.trim();
+  if (!text) { setStatus($('gptStatus'), '先写一句话。', 'error'); return; }
+  const refAudio = $('refAudio').value.trim();
+  if (!refAudio) { setStatus($('gptStatus'), '先选参考音频。', 'error'); return; }
+  const payload = {
+    text,
+    apiUrl: $('gptUrl').value.trim(),
+    refAudio,
+    promptText: $('promptText').value.trim(),
+    textLang: $('textLang').value,
+    promptLang: $('promptLang').value,
+    textSplitMethod: $('splitMethod').value,
+    batchSize: Number($('batchSize').value),
+    temperature: Number($('temperature').value || 1),
+    topK: Number($('topK').value || 15),
+    topP: Number($('topP').value || 1),
+    speedFactor: Number($('speedFactor').value || 1),
+    fragmentInterval: Number($('fragmentInterval').value || 0.3),
+    repetitionPenalty: Number($('repetitionPenalty').value || 1.35),
+  };
+  const btn = $('gptBtn');
+  btn.disabled = true;
+  setStatus($('gptStatus'), 'GPT-SoVITS 合成中…（第一次可能较慢）');
+  state.gptController = new AbortController();
+  try {
+    const response = await fetch('/api/gpt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: state.gptController.signal,
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+    const blob = await response.blob();
+    if (state.gptObjectUrl) URL.revokeObjectURL(state.gptObjectUrl);
+    state.gptObjectUrl = URL.createObjectURL(blob);
+    setAudio($('gptAudio'), $('gptDownload'), $('gptCompare'), $('gptEmpty'), state.gptObjectUrl, 'foxy-gpt.wav');
+    setStatus($('gptStatus'), `完成 · ${(blob.size / 1024).toFixed(1)} KB`, 'ok');
+    setGptPill(true);
+  } catch (error) {
+    if (error.name === 'AbortError') setStatus($('gptStatus'), '已停止。');
+    else setStatus($('gptStatus'), error.message, 'error');
+  } finally {
+    btn.disabled = false;
+    state.gptController = null;
+  }
+}
+
+async function generateBoth() {
+  $('bothBtn').disabled = true;
+  $('globalStatus').textContent = '两边同时生成中…';
+  try {
+    await Promise.allSettled([generateAzure(), generateGpt()]);
+    $('globalStatus').textContent = '两边都已返回，分别试听下面的 A/B。';
+  } finally {
+    $('bothBtn').disabled = false;
+  }
+}
+
+function stopAzure() {
+  if (state.azureController) state.azureController.abort();
+  $('azureAudio').pause();
+}
+function stopGpt() {
+  if (state.gptController) state.gptController.abort();
+  $('gptAudio').pause();
+}
+function clearAll() {
+  stopAzure(); stopGpt();
+  clearAudio($('azureAudio'), $('azureCompare'), $('azureEmpty'), $('azureDownload'));
+  clearAudio($('gptAudio'), $('gptCompare'), $('gptEmpty'), $('gptDownload'));
+  setStatus($('azureStatus'), ''); setStatus($('gptStatus'), ''); $('globalStatus').textContent = '';
+}
+function copyStartCommand() {
+  const cmd = 'F:\\kunfox\\gptsovits\\GPT-SoVITS-v2pro-20250604-nvidia50\\runtime\\python.exe -s api_v2.py -a 127.0.0.1 -p 9880 -c GPT_SoVITS\\configs\\tts_infer_foxy_gpt.yaml';
+  navigator.clipboard.writeText(cmd).then(
+    () => setStatus($('gptStatus'), '启动命令已复制。', 'ok'),
+    () => setStatus($('gptStatus'), '复制失败，请手动从 README 复制。', 'error'),
+  );
+}
+function applyHighEnergy() {
+  $('temperature').value = '1.08';
+  $('topK').value = '12';
+  $('topP').value = '0.95';
+  $('speedFactor').value = '1.06';
+  $('fragmentInterval').value = '0.32';
+  $('repetitionPenalty').value = '1.35';
+  $('splitMethod').value = 'cut0';
+  setStatus($('gptStatus'), '已套用高能参数；记得换成开心/撒娇的参考音频。', 'ok');
+}
+function applyAzurePreset() {
+  $('azureVoice').value = 'zh-CN-XiaoyiNeural';
+  renderStyles();
+  $('azureStyle').value = 'cheerful';
+  $('azureRole').value = 'Boy';
+  $('azureDegree').value = '1.1';
+  $('azureDegreeVal').textContent = '1.10';
+  $('azureRate').value = '0';
+  $('azureRateVal').textContent = '+0%';
+  $('azurePitch').value = '10';
+  $('azurePitchVal').textContent = '+10%';
+  $('azureVolume').value = '0';
+  $('azureVolumeVal').textContent = '+0%';
+  updatePreview();
+  setStatus($('azureStatus'), '已套用：晓伊 / cheerful / Boy / 1.1 / +0% / +10%。', 'ok');
+}
+
+function bind() {
+  $('text').addEventListener('input', updatePreview);
+  document.querySelectorAll('.quick button').forEach((button) => {
+    button.addEventListener('click', () => {
+      $('text').value = button.dataset.phrase;
+      updatePreview();
+    });
+  });
+  $('azureVoice').addEventListener('change', renderStyles);
+  $('azureStyle').addEventListener('change', updatePreview);
+  $('azureDegree').addEventListener('input', () => {
+    $('azureDegreeVal').textContent = Number($('azureDegree').value).toFixed(2);
+    updatePreview();
+  });
+  for (const [id, suffix] of [['azureRate', '%'], ['azurePitch', '%'], ['azureVolume', '%']]) {
+    $(id).addEventListener('input', () => {
+      $(id + 'Val').textContent = signed($(id).value, suffix);
+      updatePreview();
+    });
+  }
+  $('refSelect').addEventListener('change', () => { $('refAudio').value = $('refSelect').value; });
+  $('azureBtn').addEventListener('click', generateAzure);
+  $('gptBtn').addEventListener('click', generateGpt);
+  $('bothBtn').addEventListener('click', generateBoth);
+  $('azureStop').addEventListener('click', stopAzure);
+  $('gptStop').addEventListener('click', stopGpt);
+  $('gptCheck').addEventListener('click', checkGpt);
+  $('clearBtn').addEventListener('click', clearAll);
+  $('copyCmd').addEventListener('click', copyStartCommand);
+  $('highEnergyPreset').addEventListener('click', applyHighEnergy);
+  $('azurePresetGood').addEventListener('click', applyAzurePreset);
+  $('azureAudio').addEventListener('play', () => $('azureCompare').pause());
+  $('azureCompare').addEventListener('play', () => $('azureAudio').pause());
+  $('gptAudio').addEventListener('play', () => $('gptCompare').pause());
+  $('gptCompare').addEventListener('play', () => $('gptAudio').pause());
+}
+
+bind();
+loadHealth();
+</script>
+</body>
+</html>

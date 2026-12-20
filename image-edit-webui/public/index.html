@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Foxy 图像编辑台</title>
+<style>
+  :root{
+    --bg:#14161b; --panel:#1b1e26; --panel2:#22262f; --line:#2e333f;
+    --text:#e6e8ee; --dim:#9aa3b2; --accent:#5b9dff; --ok:#42c08c; --warn:#f0a83c; --err:#f05c5c;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    overflow:hidden;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{
+    background:var(--panel2); border:1px solid var(--line); border-radius:6px;
+    padding:6px 12px; cursor:pointer; transition:.15s;
+  }
+  button:hover{background:#2b3140;border-color:#3d4557}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#08111f;font-weight:600}
+  button.primary:hover{filter:brightness(1.1)}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=text],input[type=password],select,textarea{
+    background:var(--panel2); border:1px solid var(--line); border-radius:6px;
+    padding:6px 9px; width:100%; outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:96px;line-height:1.55}
+  label{color:var(--dim);font-size:12px;display:block;margin:10px 0 4px}
+  label:first-child{margin-top:0}
+
+  #app{display:grid;grid-template-columns:320px 1fr;grid-template-rows:52px 1fr;height:100%}
+  header{
+    grid-column:1/-1;display:flex;align-items:center;gap:12px;
+    padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel);
+  }
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .spacer{flex:1}
+  header .keybox{display:flex;gap:6px;align-items:center;width:360px}
+  #dot{width:8px;height:8px;border-radius:50%;background:#444;flex:none}
+
+  aside{
+    border-right:1px solid var(--line);background:var(--panel);
+    overflow-y:auto;padding:14px;
+  }
+  main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+
+  .sec{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+  .sec:last-child{border-bottom:0;margin-bottom:0}
+  .sec h2{font-size:12px;color:var(--dim);font-weight:600;letter-spacing:.6px;
+          text-transform:uppercase;margin:0 0 10px}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1;min-width:0}
+  .hint{font-size:11px;color:#6c7486;line-height:1.5;margin-top:6px}
+
+  #drop{
+    border:1px dashed #3a4152;border-radius:8px;padding:14px;text-align:center;
+    color:var(--dim);cursor:pointer;font-size:12px;transition:.15s;
+  }
+  #drop:hover,#drop.over{border-color:var(--accent);color:var(--text);background:#1e2430}
+  #thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .thumb{position:relative;width:56px;height:56px;border-radius:6px;overflow:hidden;
+         border:2px solid transparent;background:#000;cursor:pointer;flex:none}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb.first{border-color:var(--accent)}
+  .thumb .x{position:absolute;top:0;right:0;background:#000a;color:#fff;border:0;
+            width:16px;height:16px;line-height:14px;padding:0;font-size:12px;border-radius:0 0 0 6px}
+  .thumb .badge{position:absolute;bottom:0;left:0;right:0;background:#000b;font-size:10px;
+                text-align:center;color:#9fd}
+
+  #toolbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);
+           background:var(--panel);flex-wrap:wrap}
+  #toolbar .grp{display:flex;gap:4px;align-items:center}
+  #toolbar .grp>button.on{background:var(--accent);color:#08111f;border-color:var(--accent)}
+  #toolbar input[type=range]{width:110px}
+  #toolbar .val{font-size:12px;color:var(--dim);min-width:42px}
+
+  #stage{flex:1;overflow:auto;background:
+      linear-gradient(45deg,#1a1d24 25%,transparent 25%,transparent 75%,#1a1d24 75%),
+      linear-gradient(45deg,#1a1d24 25%,#15181e 25%,#15181e 75%,#1a1d24 75%);
+      background-size:24px 24px;background-position:0 0,12px 12px;
+      display:flex;align-items:flex-start;justify-content:center;padding:16px;position:relative}
+  #canvasWrap{position:relative;line-height:0;box-shadow:0 6px 30px #0008;touch-action:none}
+  #canvasWrap canvas{position:absolute;left:0;top:0}
+  #baseCv{position:relative!important;display:block}
+  #viewCv{pointer-events:none}
+  #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+         color:#5b6373;font-size:13px;pointer-events:none}
+
+  #bottom{border-top:1px solid var(--line);background:var(--panel);padding:12px;
+          display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:hidden;
+          position:relative}
+  #composer{display:grid;grid-template-columns:1fr 260px;gap:12px;
+            flex:0 1 auto;min-height:0;overflow:auto}
+  #resizer{position:absolute;left:0;right:0;top:-4px;height:8px;cursor:ns-resize;z-index:5}
+  #resizer::after{content:"";position:absolute;left:50%;top:3px;width:60px;height:3px;
+                  transform:translateX(-50%);border-radius:2px;background:#3d4557}
+  #resizer:hover::after{background:var(--accent)}
+  #promptWrap{display:flex;flex-direction:column;gap:6px}
+  #presets{display:flex;gap:6px;flex-wrap:wrap}
+  #presets button{font-size:12px;padding:3px 8px;color:var(--dim)}
+  #rightCol{display:flex;flex-direction:column;gap:8px}
+  #genBtn{padding:10px;font-size:15px}
+  #status{font-size:12px;color:var(--dim);min-height:18px;word-break:break-all}
+  #status.err{color:var(--err)}
+  #status.ok{color:var(--ok)}
+
+  /* 结果条固定在提示词下方，横向滚动，不参与挤占输入区高度 */
+  #results{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;
+           max-height:104px;padding-bottom:2px;align-items:flex-start}
+  #results:empty{display:none}
+  .res{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000;
+       flex:0 0 auto}
+  .res img{display:block;height:88px;width:auto;cursor:zoom-in}
+  .res .broken{width:88px;height:88px;display:flex;flex-direction:column;align-items:center;
+               justify-content:center;font-size:11px;color:var(--dim);text-align:center;gap:2px}
+  .res .ops{position:absolute;bottom:0;left:0;right:0;display:flex;gap:1px;opacity:0;transition:.15s}
+  .res:hover .ops{opacity:1}
+  .res .ops button{flex:1;border-radius:0;font-size:11px;padding:4px 2px;background:#000c;border:0}
+  .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;
+        background:#2a3040;color:var(--dim);margin-right:6px}
+  details summary{cursor:pointer;color:var(--dim);font-size:12px;outline:none}
+  .adv{padding-top:8px}
+  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#2b3140;
+         border:1px solid var(--line);border-radius:8px;padding:8px 16px;font-size:13px;
+         opacity:0;pointer-events:none;transition:.2s;z-index:99}
+  #toast.show{opacity:1}
+
+  /* 大图查看器：data: URL 在新标签页会被浏览器拦，所以直接页内看 */
+  #lightbox{position:fixed;inset:0;background:#08090ce8;z-index:200;display:none;
+            align-items:center;justify-content:center;cursor:zoom-out}
+  #lightbox.show{display:flex}
+  #lightbox img{max-width:96vw;max-height:96vh;box-shadow:0 10px 60px #000c;image-rendering:auto}
+  #lightbox .lb-tools{position:fixed;right:18px;top:16px;display:flex;gap:8px}
+  #lightbox .lb-hint{position:fixed;left:18px;bottom:14px;font-size:12px;color:#9aa3b2}
+
+  /* 右栏历史 */
+  #history{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:230px;overflow-y:auto;
+           padding-right:2px}
+  #history .hitem{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;
+                  background:#000;cursor:zoom-in;aspect-ratio:1}
+  #history .hitem img{width:100%;height:100%;object-fit:cover;display:block}
+  #history .hitem .ops{position:absolute;inset:auto 0 0 0;display:flex;gap:1px;opacity:0;transition:.15s}
+  #history .hitem:hover .ops{opacity:1}
+  #history .hitem .ops button{flex:1;font-size:10px;padding:2px 0;border:0;border-radius:0;background:#000c}
+  #history:empty::after{content:"还没有历史";font-size:11px;color:#5b6373;grid-column:1/-1}
+  .dirrow{display:flex;gap:6px}
+  .dirrow input{flex:1;min-width:0;font-size:12px}
+  .dirrow button{white-space:nowrap;font-size:12px;padding:6px 8px}
+  #dirHint{word-break:break-all}
+  #prompt{resize:vertical;min-height:110px;max-height:60vh}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Foxy 图像编辑台</h1>
+    <span class="pill" id="modelPill">—</span>
+    <div class="spacer"></div>
+    <div class="keybox">
+      <input id="key" type="password" placeholder="OpenAI API Key（只存本地浏览器）" autocomplete="off" />
+      <button id="pingBtn" class="ghost" title="验证 Key 并列出可用图像模型">验证</button>
+      <span id="dot"></span>
+    </div>
+  </header>
+
+  <aside>
+    <div class="sec">
+      <h2>参考图（第一张为底图）</h2>
+      <div id="drop">点击或拖拽图片到这里<br /><span style="font-size:11px;color:#5b6373">最多 16 张</span></div>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+      <div id="thumbs"></div>
+      <div class="hint">蒙版只作用于第一张图。点缩略图可设为首图。</div>
+
+      <div id="roles" style="display:none;margin-top:10px">
+        <label style="margin-top:0">每张图是什么（会写进提示词，多图必填）</label>
+        <div id="roleList"></div>
+        <datalist id="rolePresets">
+          <option value="CAD 总平面线稿"></option>
+          <option value="场地航拍实景"></option>
+          <option value="现状照片"></option>
+          <option value="鸟瞰效果参考"></option>
+          <option value="材质与色彩参考"></option>
+          <option value="种植与季相参考"></option>
+          <option value="立面或剖面"></option>
+          <option value="风格参考（只借视觉语言）"></option>
+        </datalist>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:6px">
+          <input id="keepLayout" type="checkbox" checked style="width:auto;margin:0" />
+          <span>严格保持图 1 的布局（分区、道路、边界、比例不动，只换表现方式）</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+          <input id="noText" type="checkbox" checked style="width:auto;margin:0" />
+          <span>画面里不要出现文字、标注、水印</span>
+        </label>
+        <details style="margin-top:6px">
+          <summary style="cursor:pointer;font-size:11px;color:#8b93a3">看实际发出去的提示词</summary>
+          <pre id="promptPreview" style="white-space:pre-wrap;font-size:11px;line-height:1.5;color:#aab2c0;background:#0e1117;border:1px solid #232937;border-radius:6px;padding:8px;margin-top:6px;max-height:180px;overflow:auto"></pre>
+        </details>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>模型</h2>
+
+      <label>接口地址 Base URL</label>
+      <input id="baseUrl" type="text" placeholder="例：https://api.xxx.com/v1" autocomplete="off" spellcheck="false" />
+      <div class="hint">用第三方中转就填这里，结尾不用带斜杠。留空则走官方 api.openai.com/v1。只存浏览器本地。</div>
+
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+        <input id="compat" type="checkbox" style="width:auto;margin:0" />
+        <span>兼容模式（第三方中转建议开）</span>
+      </label>
+      <div class="hint">勾上后不传 quality / background / input_fidelity / n 这些可选参数，避免中转不认而报 400。</div>
+
+      <label>模型</label>
+      <input id="model" list="modelList" value="gpt-image-2.6-sunburst" autocomplete="off" spellcheck="false" />
+      <datalist id="modelList">
+        <option value="gpt-image-2.6-sunburst"></option>
+        <option value="gpt-image-2.5-sunburst"></option>
+        <option value="gpt-image-2.5-flare"></option>
+        <option value="gpt-image-2"></option>
+        <option value="gpt-image-1.5"></option>
+        <option value="gpt-image-1-mini"></option>
+        <option value="chatgpt-image-latest"></option>
+      </datalist>
+      <div class="hint">点右上角「验证」会按当前 Key 和接口地址拉取可用模型，之后点这个框就能直接选。</div>
+
+      <label>输入保真 input_fidelity</label>
+      <select id="fidelity">
+        <option value="high" selected>high —— 尽量保留原图细节（推荐）</option>
+        <option value="low">low —— 允许大幅重画</option>
+        <option value="">不传（用接口默认）</option>
+      </select>
+      <div class="hint">不改这个，脸就很容易变。</div>
+
+      <label>尺寸</label>
+      <select id="size">
+        <option value="1024x1536" selected>1024×1536 竖版 2:3</option>
+        <option value="1344x2016">1344×2016 竖版 2:3 · 2K</option>
+        <option value="1536x2304">1536×2304 竖版 2:3 · 2K+</option>
+        <option value="2016x1344">2016×1344 横版 3:2 · 2K</option>
+        <option value="1536x1024">1536×1024 横版 3:2</option>
+        <option value="1024x1024">1024×1024 方形</option>
+        <option value="auto">auto（跟输入图）</option>
+      </select>
+      <input id="sizeCustom" type="text" placeholder="自定义尺寸，填了就覆盖上面的选择，例：1344x2016"
+             autocomplete="off" spellcheck="false" style="margin-top:6px" />
+      <div class="hint">宽x高，只写数字，且宽高都要能被 16 整除。2:3 竖版可用 1024x1536 / 1344x2016 / 1536x2304。</div>
+
+      <label>生成后自动放大（本地，不额外花钱）</label>
+      <select id="autoScale">
+        <option value="1" selected>不放大</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+        <option value="3">3×</option>
+        <option value="4">4×</option>
+      </select>
+      <div class="hint">用 canvas 做高质量插值 + 轻度锐化，纯本地计算。长边上限 4096，超了会自动收。</div>
+
+      <label>品质 quality</label>
+      <select id="quality">
+        <option value="high" selected>high</option>
+        <option value="medium">medium</option>
+        <option value="low">low</option>
+        <option value="xhigh">xhigh（2.5 系列）</option>
+        <option value="max">max（2.5 系列，最贵）</option>
+        <option value="auto">auto</option>
+      </select>
+
+      <label>背景 background</label>
+      <select id="background">
+        <option value="auto" selected>auto</option>
+        <option value="opaque">opaque 不透明</option>
+        <option value="transparent">transparent 透明（做 Live2D 直接可用）</option>
+      </select>
+
+      <label>输出格式</label>
+      <select id="format">
+        <option value="png" selected>png</option>
+        <option value="webp">webp</option>
+        <option value="jpeg">jpeg（不支持透明）</option>
+      </select>
+
+      <label>生成张数 n</label>
+      <select id="n">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+
+      <details style="margin-top:12px">
+        <summary>高级：2.5/2.6 专用尺寸参数</summary>
+        <div class="adv">
+          <label><input type="checkbox" id="mode25" style="width:auto" /> 使用 aspect_ratio + resolution</label>
+          <label>aspect_ratio</label>
+          <select id="aspect">
+            <option value="2:3" selected>2:3</option>
+            <option value="1:1">1:1</option>
+            <option value="3:2">3:2</option>
+            <option value="9:16">9:16</option>
+            <option value="16:9">16:9</option>
+          </select>
+          <label>resolution</label>
+          <select id="resolution">
+            <option value="1K">1K</option>
+            <option value="2K" selected>2K</option>
+            <option value="4K">4K</option>
+          </select>
+          <div class="hint">勾选后忽略上面的“尺寸”。不同模型支持程度不一样，报错就换回普通尺寸。</div>
+        </div>
+      </details>
+    </div>
+
+    <div class="sec">
+      <h2>蒙版说明</h2>
+      <div class="hint">
+        在右边图上<b>涂红的区域会被重画</b>，没涂的地方保持原样。<br>
+        不涂 = 整图按提示词改（漂移风险大）。<br>
+        只涂要动的地方，是让脸不变的最可靠办法。
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div id="toolbar">
+      <div class="grp">
+        <button id="brushBtn" class="on">画笔</button>
+        <button id="eraserBtn">橡皮</button>
+        <button id="maskImportBtn">导入蒙版</button>
+        <button id="clearBtn">清空蒙版</button>
+        <input type="file" id="maskFile" accept="image/png,image/jpeg,image/webp" style="display:none" />
+      </div>
+      <div class="grp">
+        <span style="font-size:12px;color:var(--dim)">笔刷</span>
+        <input type="range" id="brush" min="4" max="300" value="60" />
+        <span class="val" id="brushVal">60px</span>
+      </div>
+      <div class="grp">
+        <span style="font-size:12px;color:var(--dim)">缩放</span>
+        <input type="range" id="zoom" min="10" max="200" value="100" />
+        <span class="val" id="zoomVal">100%</span>
+      </div>
+      <div class="grp" style="margin-left:auto">
+        <span id="dim" style="font-size:12px;color:#6c7486"></span>
+      </div>
+    </div>
+
+    <div id="stage">
+      <div id="empty">还没有参考图，先在左侧上传一张</div>
+      <div id="canvasWrap" style="display:none">
+        <canvas id="baseCv"></canvas>
+        <canvas id="viewCv"></canvas>
+      </div>
+    </div>
+
+    <div id="bottom">
+      <div id="resizer" title="拖动调整高度"></div>
+      <div id="composer">
+        <div id="promptWrap">
+        <div id="presets">
+          <button data-p="hair">收窄头发体积</button>
+          <button data-p="opacity">胸前发绺去半透明</button>
+          <button data-p="heart">去掉心形</button>
+          <button data-p="all">三合一</button>
+        </div>
+        <textarea id="prompt" placeholder="描述要改什么。配合蒙版时，只写被涂区域的修改；不涂蒙版时，写清楚哪些必须保持不变。"></textarea>
+        <div id="results"></div>
+      </div>
+      <div id="rightCol">
+        <button id="genBtn" class="primary">生成</button>
+        <button id="asBaseBtn" disabled>把最近结果设为底图</button>
+        <div id="status"></div>
+        <div style="border-top:1px solid var(--line);padding-top:8px;margin-top:2px">
+          <label style="margin-top:0">发色锚定（基准图）</label>
+          <div class="dirrow">
+            <button id="anchorPick" style="flex:1">选择基准图</button>
+            <button id="anchorClear" title="清除基准">清除</button>
+          </div>
+          <label style="display:flex;gap:6px;align-items:center;margin-top:8px;color:var(--dim)">
+            <input type="checkbox" id="anchorAuto" checked style="width:auto" /> 生成后自动把发色拉回基准
+          </label>
+          <div class="hint" id="anchorHint"></div>
+          <input type="file" id="anchorFile" accept="image/*" hidden />
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:8px;margin-top:2px">
+          <label style="margin-top:0">输出目录（自动保存到这里）</label>
+          <div class="dirrow">
+            <input id="saveDir" type="text" placeholder="留空 = 本工具 out/ 目录" spellcheck="false" />
+            <button id="openDirBtn" title="在资源管理器里打开">打开</button>
+          </div>
+          <div class="hint" id="dirHint"></div>
+          <label>历史输出</label>
+          <div id="history"></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+<div id="lightbox">
+  <div class="lb-tools">
+    <button id="lbSave">另存到输出目录</button>
+    <button id="lbClose">关闭</button>
+  </div>
+  <img id="lbImg" alt="" />
+  <div class="lb-hint">点任意处关闭 · Esc 关闭</div>
+</div>
+
+<script src="config.local.js" onerror="void 0"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const S = {
+  refs: [],          // {name, dataUrl, img}
+  brush: 60,
+  tool: 'brush',
+  zoom: 1,
+  drawing: false,
+  last: null,
+  lb: null,
+  timer: null,
+};
+
+const base = $('#baseCv'), view = $('#viewCv'), paint = document.createElement('canvas');
+const bctx = base.getContext('2d'), pctx = paint.getContext('2d'), vctx = view.getContext('2d');
+
+// ---------- 提示词预设 ----------
+const PRESETS = {
+  hair: `头发体积过大，后脑和两侧鼓出来太多：
+- 外轮廓整体收窄，贴近头骨走，不要鼓成一团
+- 耳侧最宽处与颅骨基本齐平，耳朵后面不要有向外横向伸出的发绺
+- 从头顶经过耳后到肩膀，轮廓顺着头形平滑过渡，没有突然鼓出或收进的转折
+- 两侧长发贴着身体垂下，最宽处不超过肩膀外缘
+- 头顶那根小呆毛保留
+- 线条保持干净锐利的动画平涂风格，不要厚涂、不要写实渲染`,
+  opacity: `垂在胸前的两缕头发现在是半透明的，透出了下面的衣服：
+- 这两缕头发必须完全不透明的实色，实打实盖在衣服上
+- 不能透出领子的颜色、不能透出白色条纹、不能透出口袋徽章的形状
+- 头发与衣服交界处边缘干净利落，没有颜色混合或渐变`,
+  heart: `去掉头发上那个心形装饰，该位置恢复成纯发色，不要留下任何心形轮廓或痕迹。`,
+  all: `在这张图上做局部修改，只解决三个问题，其余一切严格保持原样（脸型、五官、表情、狐耳、发色与明暗分区、水手服全部细节、身体位置、构图都不要变）：
+
+一、头发体积过大，后脑和两侧鼓出来太多
+- 外轮廓整体收窄，贴近头骨走
+- 耳侧最宽处与颅骨基本齐平，耳朵后面不要有向外横向伸出的发绺
+- 轮廓顺着头形平滑过渡，没有突然的鼓出或收进
+- 两侧长发贴着身体垂下，最宽处不超过肩膀外缘
+- 头顶小呆毛保留
+
+二、垂在胸前的两缕头发是半透明的，透出了下面的衣服
+- 必须完全不透明，实色盖在衣服上
+- 不能透出领子颜色、白色条纹、口袋徽章
+- 交界边缘干净利落
+
+三、去掉头发上的心形装饰，该位置恢复纯发色
+
+线条保持干净锐利的动画平涂风格，不要厚涂、不要写实渲染。`,
+};
+
+// ---------- Key ----------
+// 优先读 localStorage；没有就读 config.local.js 里的默认值（方便不想手填的人）
+const LOCAL_API = (typeof window !== 'undefined' && window.FOXY_IMAGE_API) || {};
+const keyInput = $('#key');
+keyInput.value = localStorage.getItem('openai_key') || LOCAL_API.key || '';
+keyInput.addEventListener('change', () => {
+  const v = keyInput.value.trim();
+  v ? localStorage.setItem('openai_key', v) : localStorage.removeItem('openai_key');
+  setDot(false);
+});
+
+function setDot(ok, text = '') {
+  $('#dot').style.background = ok ? 'var(--ok)' : '#444';
+  if (text) toast(text);
+}
+
+// ---------- 接口地址 ----------
+const baseInput = $('#baseUrl');
+baseInput.value = localStorage.getItem('openai_base') || LOCAL_API.baseUrl || '';
+baseInput.addEventListener('change', () => {
+  const v = baseInput.value.trim();
+  v ? localStorage.setItem('openai_base', v) : localStorage.removeItem('openai_base');
+  setDot(false);
+});
+
+// ---------- 兼容模式 ----------
+const compatBox = $('#compat');
+compatBox.checked = localStorage.getItem('openai_compat') === '1';
+compatBox.addEventListener('change', () => {
+  compatBox.checked
+    ? localStorage.setItem('openai_compat', '1')
+    : localStorage.removeItem('openai_compat');
+});
+
+$('#pingBtn').onclick = async () => {
+  const key = keyInput.value.trim();
+  if (!key) return toast('先填 API Key');
+  $('#pingBtn').disabled = true;
+  try {
+    const baseUrl = $('#baseUrl').value.trim();
+    const r = await fetch('/api/ping', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key, baseUrl }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    setDot(true);
+    const res = applyModelList(d, baseUrl);
+    const total = d.total || (d.all_models ? d.all_models.length : 0);
+    toast(
+      `Key 可用，已载入 ${res.count} 个模型${total ? `（接口共 ${total} 个）` : ''}` +
+        (res.missing ? '；当前填的模型名不在返回列表里' : '')
+    );
+    console.log('可用模型：', d.image_models, d.all_models);
+  } catch (e) {
+    setDot(false);
+    toast('验证失败：' + e.message);
+  } finally {
+    $('#pingBtn').disabled = false;
+  }
+};
+
+function escAttr(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** 把接口返回的模型灌进 datalist：图像模型排前面，其余跟在后面 */
+function applyModelList(d, baseUrl) {
+  const image = Array.isArray(d.image_models) ? d.image_models : [];
+  const all = Array.isArray(d.all_models) ? d.all_models : [];
+  const rest = all.filter((m) => !image.includes(m));
+  const order = [...image, ...rest].slice(0, 400);
+  $('#modelList').innerHTML = order.map((m) => `<option value="${escAttr(m)}"></option>`).join('');
+  localStorage.setItem('openai_models', JSON.stringify({ base: baseUrl || '', image, order }));
+  const cur = ($('#model').value || '').trim();
+  return { count: order.length, missing: Boolean(cur && order.length && !order.includes(cur)) };
+}
+
+/** 刷新页面后，如果还是同一个接口地址，就把上次拉到的模型接上 */
+function restoreModelList() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem('openai_models') || 'null');
+  } catch {
+    saved = null;
+  }
+  if (!saved || !Array.isArray(saved.order) || !saved.order.length) return;
+  if ((saved.base || '') !== ($('#baseUrl').value.trim() || '')) return;
+  $('#modelList').innerHTML = saved.order.map((m) => `<option value="${escAttr(m)}"></option>`).join('');
+}
+
+// ---------- 参考图 ----------
+const drop = $('#drop'), fileInput = $('#file');
+drop.onclick = () => fileInput.click();
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.remove('over');
+  addFiles([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/')));
+});
+fileInput.onchange = () => { addFiles([...fileInput.files]); fileInput.value = ''; };
+
+function readAsDataUrl(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+}
+
+async function addFiles(files) {
+  for (const f of files) {
+    if (S.refs.length >= 16) { toast('最多 16 张'); break; }
+    const dataUrl = await readAsDataUrl(f);
+    const img = await loadImg(dataUrl);
+    S.refs.push({ name: f.name.replace(/\.[^.]+$/, ''), dataUrl, img, role: '' });
+  }
+  renderThumbs();
+  if (S.refs.length) loadBase(0);
+}
+
+function loadImg(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = src;
+  });
+}
+
+// ---------- 发色锚定：把结果的发色拉回基准图 ----------
+const ANCHOR_KEY = 'hair_anchor';
+let anchor = null; // { name, mean:[r,g,b], thumb }
+
+// 找出"发色像素"并返回掩膜与均值。规则和本地 Python 校色保持一致：
+// 色相 318~358°、饱和度 5%~60%、明度 12%~95%
+function hairStats(cv) {
+  const w = cv.width, h = cv.height;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const weight = new Float32Array(w * h);
+  let sr = 0, sg = 0, sb = 0, n = 0;
+  for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const s = mx > 0 ? (mx - mn) / mx : 0, v = mx;
+    if (s <= 0.05 || s >= 0.6 || v <= 0.12 || v >= 0.95) continue;
+    const dd = mx - mn;
+    if (dd <= 0) continue;
+    let hh;
+    if (mx === r) hh = ((g - b) / dd) % 6;
+    else if (mx === g) hh = (b - r) / dd + 2;
+    else hh = (r - g) / dd + 4;
+    hh *= 60;
+    if (hh < 0) hh += 360;
+    if (hh < 318 || hh > 358) continue;
+    weight[p] = 1;
+    sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++;
+  }
+  return { weight, n, mean: n ? [sr / n, sg / n, sb / n] : null, w, h };
+}
+
+// 3x3 均值模糊掩膜，避免色块硬边
+function featherMask(weight, w, h) {
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sum = 0, cnt = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w) continue;
+          sum += weight[yy * w + xx]; cnt++;
+        }
+      }
+      out[y * w + x] = sum / cnt;
+    }
+  }
+  return out;
+}
+
+async function anchorImage(dataUrl, target) {
+  const t = target || (anchor && anchor.mean);
+  if (!t) return dataUrl;
+  const img = await loadImg(dataUrl);
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const st = hairStats(cv);
+  if (!st.mean || st.n < 3000) return dataUrl; // 发色像素太少，原样返回
+  const gain = [t[0] / st.mean[0], t[1] / st.mean[1], t[2] / st.mean[2]];
+  const fw = featherMask(st.weight, st.w, st.h);
+  const id = ctx.getImageData(0, 0, st.w, st.h);
+  const d = id.data;
+  for (let p = 0, i = 0; p < st.w * st.h; p++, i += 4) {
+    const k = fw[p];
+    if (k <= 0.02) continue;
+    d[i] = d[i] * (1 - k) + Math.min(255, d[i] * gain[0]) * k;
+    d[i + 1] = d[i + 1] * (1 - k) + Math.min(255, d[i + 1] * gain[1]) * k;
+    d[i + 2] = d[i + 2] * (1 - k) + Math.min(255, d[i + 2] * gain[2]) * k;
+  }
+  ctx.putImageData(id, 0, 0);
+  return cv.toDataURL('image/png');
+}
+
+function renderAnchor() {
+  const hint = $('#anchorHint');
+  if (!hint) return;
+  if (anchor) {
+    const [r, g, b] = anchor.mean;
+    const sw = anchor.thumb ? `<img src="${anchor.thumb}" style="width:22px;height:22px;object-fit:cover;border-radius:3px;vertical-align:-6px;margin-right:5px" />` : '';
+    hint.innerHTML = `${sw}基准：<b>${anchor.name}</b><br />发色均值 rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+  } else {
+    hint.textContent = '还没设基准。点「选择」挑一张发色准确的图，之后每张结果都会把发色拉回它。';
+  }
+  const auto = $('#anchorAuto');
+  if (auto) auto.disabled = !anchor;
+  const clr = $('#anchorClear');
+  if (clr) clr.disabled = !anchor;
+}
+
+function loadAnchor() {
+  try {
+    const raw = localStorage.getItem(ANCHOR_KEY);
+    anchor = raw ? JSON.parse(raw) : null;
+  } catch { anchor = null; }
+  renderAnchor();
+}
+
+
+function renderThumbs() {
+  const box = $('#thumbs');
+  box.innerHTML = '';
+  S.refs.forEach((r, i) => {
+    const d = document.createElement('div');
+    d.className = 'thumb' + (i === 0 ? ' first' : '');
+    d.title = r.name + '（点一下设为首图）';
+    d.innerHTML = `<img src="${r.dataUrl}" /><button class="x" title="删除">×</button>` +
+      (i === 0 ? '<div class="badge">底图</div>' : '');
+    d.querySelector('img').onclick = () => { const [x] = S.refs.splice(i, 1); S.refs.unshift(x); renderThumbs(); loadBase(0); };
+    d.querySelector('.x').onclick = (e) => {
+      e.stopPropagation();
+      S.refs.splice(i, 1); renderThumbs();
+      if (S.refs.length) loadBase(0);
+      else { $('#canvasWrap').style.display = 'none'; $('#empty').style.display = 'flex'; $('#dim').textContent = ''; }
+    };
+    box.appendChild(d);
+  });
+  renderRoles();
+}
+
+// 每张参考图的角色说明：多图必须自报家门，模型才知道哪张是线稿、哪张是航拍
+function renderRoles() {
+  const wrap = $('#roles');
+  const list = $('#roleList');
+  if (!wrap || !list) return;
+  wrap.style.display = S.refs.length ? 'block' : 'none';
+  list.innerHTML = '';
+  S.refs.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:6px;margin:4px 0';
+    const tag = document.createElement('span');
+    tag.textContent = `#${i + 1}`;
+    tag.style.cssText = 'flex:0 0 24px;font-size:11px;color:#8b93a3';
+    const name = document.createElement('span');
+    name.textContent = r.name.length > 12 ? r.name.slice(0, 12) + '…' : r.name;
+    name.title = r.name;
+    name.style.cssText = 'flex:0 0 86px;font-size:11px;color:#5b6373;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.setAttribute('list', 'rolePresets');
+    input.placeholder = i === 0 ? '如：CAD 总平面线稿' : '如：场地航拍实景 / 风格参考';
+    input.value = r.role || '';
+    input.style.cssText = 'flex:1;min-width:0;font-size:12px;padding:4px 6px';
+    input.oninput = () => { r.role = input.value; syncPromptPreview(); };
+    row.append(tag, name, input);
+    list.appendChild(row);
+  });
+  syncPromptPreview();
+}
+
+function composeFinalPrompt() {
+  const head = ($('#prompt').value || '').trim();
+  const parts = [head];
+  const roles = S.refs.map((r, i) => ({ i: i + 1, name: r.name, role: (r.role || '').trim() }));
+  const named = roles.filter((r) => r.role);
+  if (S.refs.length > 0) {
+    const lines = named.map((r) => `图${r.i}（${r.name}）：${r.role}`);
+    if (lines.length) parts.push('参考图：\n' + lines.join('\n'));
+  }
+  const rules = [];
+  if ($('#keepLayout')?.checked) {
+    rules.push('严格保持图 1 的布局、分区、道路走向、边界与比例不变，只把表现方式换成最终效果图；不要新增、删除或移动场地上的建筑、道路、水体和植物组团。');
+  }
+  if ($('#noText')?.checked) {
+    rules.push('画面里不要出现任何文字、标注、尺寸线、图例和水印。');
+  }
+  if (roles.length > 1 && named.length < roles.length) {
+    rules.push('参考图按上面的顺序对应；没有写角色的图只作为一般参考。');
+  }
+  if (rules.length) parts.push('约束：\n' + rules.map((r, i) => `${i + 1}. ${r}`).join('\n'));
+  return parts.filter(Boolean).join('\n\n');
+}
+
+function syncPromptPreview() {
+  const el = $('#promptPreview');
+  if (el) el.textContent = composeFinalPrompt() || '（还没有提示词）';
+}
+
+function loadBase(i) {
+  const r = S.refs[i];
+  if (!r) return;
+  const { img } = r;
+  const w = img.naturalWidth, h = img.naturalHeight;
+
+  base.width = view.width = paint.width = w;
+  base.height = view.height = paint.height = h;
+  bctx.clearRect(0, 0, w, h);
+  bctx.drawImage(img, 0, 0);
+  pctx.clearRect(0, 0, w, h);
+
+  $('#canvasWrap').style.display = 'block';
+  $('#empty').style.display = 'none';
+  $('#dim').textContent = `${w} × ${h}`;
+  applyZoom();
+}
+
+function applyZoom() {
+  const w = base.width, h = base.height;
+  const stage = $('#stage');
+  const maxH = stage.clientHeight - 32, maxW = stage.clientWidth - 32;
+  const fit = Math.min(maxW / w, maxH / h, 1);
+  const scale = fit * S.zoom;
+  const wrap = $('#canvasWrap');
+  wrap.style.width = w * scale + 'px';
+  wrap.style.height = h * scale + 'px';
+  base.style.width = view.style.width = w * scale + 'px';
+  base.style.height = view.style.height = h * scale + 'px';
+  view.style.width = w * scale + 'px';
+  view.style.height = h * scale + 'px';
+}
+
+$('#zoom').oninput = (e) => {
+  S.zoom = e.target.value / 100;
+  $('#zoomVal').textContent = e.target.value + '%';
+  applyZoom();
+};
+window.addEventListener('resize', () => { if (base.width) applyZoom(); });
+
+$('#brush').oninput = (e) => {
+  S.brush = +e.target.value;
+  $('#brushVal').textContent = S.brush + 'px';
+};
+
+$('#brushBtn').onclick = () => selTool('brush');
+$('#eraserBtn').onclick = () => selTool('eraser');
+function selTool(t) {
+  S.tool = t;
+  $('#brushBtn').classList.toggle('on', t === 'brush');
+  $('#eraserBtn').classList.toggle('on', t === 'eraser');
+}
+$('#clearBtn').onclick = () => { pctx.clearRect(0, 0, paint.width, paint.height); composeView(); };
+
+// ---------- 导入蒙版 ----------
+$('#maskImportBtn').onclick = () => {
+  if (!base.width) { showStatus('先上传参考图', 'err'); return; }
+  $('#maskFile').click();
+};
+$('#maskFile').onchange = (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) importMask(f);
+};
+
+function importMask(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const w = paint.width, h = paint.height;
+    if (!w) { showStatus('先上传参考图', 'err'); return; }
+    const t = document.createElement('canvas');
+    t.width = w; t.height = h;
+    const tc = t.getContext('2d');
+    tc.drawImage(img, 0, 0, w, h);
+    const src = tc.getImageData(0, 0, w, h);
+    const out = new ImageData(w, h);
+    let n = 0;
+    for (let i = 0; i < src.data.length; i += 4) {
+      const a = src.data[i + 3];
+      const lum = (src.data[i] + src.data[i + 1] + src.data[i + 2]) / 3;
+      // 两种约定都认：alpha≈0 表示可编辑（OpenAI 语义）；
+      // 或者画布不透明但像素是深色（白底黑线的注释图）
+      const editable = a < 128 || (a > 200 && lum < 120);
+      out.data[i] = 255; out.data[i + 1] = 255; out.data[i + 2] = 255;
+      out.data[i + 3] = editable ? 255 : 0;
+      if (editable) n++;
+    }
+    if (!n) { showStatus('这张图里没找到可编辑区域', 'err'); return; }
+    tc.putImageData(out, 0, 0);
+    pctx.globalCompositeOperation = 'source-over';
+    pctx.drawImage(t, 0, 0);
+    composeView();
+    showStatus(`已导入蒙版：${n.toLocaleString()} 个像素可编辑`, 'ok');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); showStatus('蒙版图读不出来', 'err'); };
+  img.src = url;
+}
+
+// ---------- 涂抹 ----------
+function pos(e) {
+  const r = base.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (base.width / r.width),
+    y: (e.clientY - r.top) * (base.height / r.height),
+  };
+}
+
+$('#canvasWrap').addEventListener('pointerdown', (e) => {
+  if (!base.width) return;
+  e.preventDefault();
+  S.drawing = true;
+  $('#canvasWrap').setPointerCapture(e.pointerId);
+  stroke(e);
+});
+$('#canvasWrap').addEventListener('pointermove', (e) => {
+  if (S.drawing) stroke(e);
+});
+$('#canvasWrap').addEventListener('pointerup', () => { S.drawing = false; });
+$('#canvasWrap').addEventListener('pointercancel', () => { S.drawing = false; });
+
+function stroke(e) {
+  const { x, y } = pos(e);
+  pctx.globalCompositeOperation = S.tool === 'eraser' ? 'destination-out' : 'source-over';
+  pctx.fillStyle = '#fff';
+  pctx.beginPath();
+  pctx.arc(x, y, S.brush / 2, 0, Math.PI * 2);
+  pctx.fill();
+  composeView();
+}
+
+function composeView() {
+  const w = view.width, h = view.height;
+  vctx.clearRect(0, 0, w, h);
+  vctx.globalCompositeOperation = 'source-over';
+  vctx.drawImage(paint, 0, 0);
+  vctx.globalCompositeOperation = 'source-in';
+  vctx.fillStyle = 'rgba(255,72,72,0.42)';
+  vctx.fillRect(0, 0, w, h);
+  vctx.globalCompositeOperation = 'source-over';
+}
+
+/** 涂过的区域 -> 透明（可编辑），未涂 -> 不透明（保留） */
+function buildMaskPng() {
+  const w = paint.width, h = paint.height;
+  const src = pctx.getImageData(0, 0, w, h);
+  const out = new ImageData(w, h);
+  let painted = 0;
+  for (let i = 0; i < src.data.length; i += 4) {
+    const a = src.data[i + 3];
+    out.data[i] = 0; out.data[i + 1] = 0; out.data[i + 2] = 0;
+    out.data[i + 3] = a > 12 ? 0 : 255;
+    if (a > 12) painted++;
+  }
+  if (painted === 0) return Promise.resolve(null);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').putImageData(out, 0, 0);
+  return new Promise((res) => c.toBlob((b) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.readAsDataURL(b);
+  }, 'image/png'));
+}
+
+// ---------- 生成 ----------
+$('#presets').addEventListener('click', (e) => {
+  const p = e.target.dataset && e.target.dataset.p;
+  if (!p) return;
+  const ta = $('#prompt');
+  ta.value = PRESETS[p];
+  ta.focus();
+});
+
+$('#genBtn').onclick = generate;
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') generate();
+});
+
+async function generate() {
+  const key = keyInput.value.trim();
+  const status = $('#status');
+  if (!key) { showStatus('先在右上角填 API Key', 'err'); return; }
+  if (!S.refs.length) { showStatus('先上传参考图', 'err'); return; }
+  const rawPrompt = $('#prompt').value.trim();
+  if (!rawPrompt) { showStatus('提示词不能为空', 'err'); return; }
+  const prompt = composeFinalPrompt();
+
+  const maskDataUrl = await buildMaskPng();
+  const model = $('#model').value;
+  $('#modelPill').textContent = model;
+
+  // 自定义尺寸优先；只认 宽x高 的数字形式，乱填就退回下拉选择
+  const custom = ($('#sizeCustom').value || '').trim().toLowerCase().replace(/\s|\*/g, '');
+  const customOk = /^\d{3,5}x\d{3,5}$/.test(custom);
+  if (custom && !customOk) {
+    showStatus('自定义尺寸格式不对，写成 1024x1536 这样', 'err');
+    return;
+  }
+  // 多数接口要求宽高都能被 16 整除，先在这里拦下，省一次失败请求
+  if (customOk) {
+    const [cw, ch] = custom.split('x').map(Number);
+    const badW = cw % 16, badH = ch % 16;
+    if (badW || badH) {
+      const near = suggestSize(cw, ch);
+      showStatus(
+        `宽高都要能被 16 整除：${cw}x${ch} 里${badW ? ` 宽多 ${badW}` : ''}${badW && badH ? '、' : ''}${badH ? ` 高多 ${badH}` : ''}。` +
+        (near ? `最接近的合法尺寸是 ${near}` : ''),
+        'err'
+      );
+      return;
+    }
+  }
+  const sizeValue = customOk ? custom : $('#size').value;
+
+  const body = {
+    key, prompt, model,
+    baseUrl: $('#baseUrl').value.trim() || undefined,
+    compat: $('#compat').checked,
+    images: S.refs.map((r) => ({ name: r.name, dataUrl: r.dataUrl })),
+    mask: maskDataUrl ? { dataUrl: maskDataUrl } : null,
+    n: +$('#n').value,
+    quality: $('#quality').value,
+    background: $('#background').value,
+    output_format: $('#format').value,
+    input_fidelity: $('#fidelity').value || undefined,
+    mode25: $('#mode25').checked,
+    aspect_ratio: $('#aspect').value,
+    resolution: $('#resolution').value,
+    size: sizeValue,
+  };
+
+  $('#genBtn').disabled = true;
+  const t0 = Date.now();
+  showStatus('生成中…' + (maskDataUrl ? '（已用蒙版）' : '（无蒙版，整图重绘）'), '');
+  S.timer = setInterval(() => {
+    showStatus(`生成中… 已等待 ${((Date.now() - t0) / 1000).toFixed(1)}s`, '');
+  }, 200);
+
+  try {
+    const r = await fetch('/api/edit', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    clearInterval(S.timer);
+    const secs = (d.elapsed_ms / 1000).toFixed(1);
+    const cost = estimateCost(d.usage);
+    showStatus(`完成，${secs}s${d.usage ? ` ｜ tokens in ${d.usage.input_tokens ?? '?'} / out ${d.usage.output_tokens ?? '?'} ≈ $${cost}` : ''}`, 'ok');
+    addResults(d);
+  } catch (e) {
+    clearInterval(S.timer);
+    showStatus('失败：' + e.message, 'err');
+  } finally {
+    $('#genBtn').disabled = false;
+  }
+}
+
+function estimateCost(u) {
+  if (!u) return '?';
+  const text = (u.input_tokens_details && u.input_tokens_details.text_tokens) || 0;
+  const img = (u.input_tokens_details && u.input_tokens_details.image_tokens) || 0;
+  const out = u.output_tokens || 0;
+  const usd = (text * 5 + img * 8 + out * 30) / 1e6;
+  return usd.toFixed(3);
+}
+
+function showStatus(msg, cls) {
+  const s = $('#status');
+  s.textContent = msg;
+  s.className = cls || '';
+}
+
+// 宽高不是 16 的倍数时，给出最接近的合法尺寸（优先保持原来的比例）
+function suggestSize(w, h) {
+  const r = w / h;
+  // 2:3 / 3:2 这类常见比例，直接给标准档位，比四舍五入更省事
+  if (Math.abs(r - 2 / 3) < 0.02) {
+    const cands = [[1024, 1536], [1344, 2016], [1536, 2304], [2048, 3072]];
+    const best = cands.reduce((a, b) => (Math.abs(b[1] - h) < Math.abs(a[1] - h) ? b : a));
+    return `${best[0]}x${best[1]}（2:3 竖版）`;
+  }
+  if (Math.abs(r - 3 / 2) < 0.02) {
+    const cands = [[1536, 1024], [2016, 1344], [2304, 1536], [3072, 2048]];
+    const best = cands.reduce((a, b) => (Math.abs(b[0] - w) < Math.abs(a[0] - w) ? b : a));
+    return `${best[0]}x${best[1]}（3:2 横版）`;
+  }
+  const round16 = (v) => Math.max(256, Math.round(v / 16) * 16);
+  return `${round16(w)}x${round16(h)}`;
+}
+
+async function addResults(d, opt = {}) {
+  const box = $('#results');
+  const scale = opt.skipScale ? 1 : parseFloat($('#autoScale').value) || 1;
+  for (let i = 0; i < d.images.length; i++) {
+    const original = d.images[i];
+    let src = original;
+    let savedName = d.files && d.files[i] ? d.files[i].name : `foxy_${i + 1}.png`;
+    // 先校色再放大，这样只落盘一份
+    if (anchor && !opt.skipAnchor && $('#anchorAuto') && $('#anchorAuto').checked) {
+      showStatus('按基准校色…', '');
+      try { src = await anchorImage(src); } catch (e) { toast('校色失败，用原图：' + e.message); }
+    }
+    if (scale > 1) {
+      showStatus(`正在本地放大 ${scale}×…`, '');
+      try {
+        src = await upscaleImage(src, scale);
+        const saved = await saveToServer(src, savedName.replace(/\.\w+$/, '') + `_x${scale}`, 'upscale');
+        if (saved && saved.name) savedName = saved.name;
+      } catch (e) {
+        src = original;
+        toast('放大失败，保留原图：' + e.message);
+      }
+    } else if (src !== original && !opt.skipScale) {
+      // 只校色、没放大时也要落盘
+      try {
+        const saved = await saveToServer(src, savedName.replace(/\.\w+$/, '') + '_fix', 'anchor');
+        if (saved && saved.name) savedName = saved.name;
+      } catch { /* 落盘失败不影响预览 */ }
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'res';
+    wrap.innerHTML = `<img src="${src}" title="点击看大图" />
+      <div class="ops">
+        <button data-op="open">看大图</button>
+        <button data-op="up">放大2×</button>
+        <button data-op="fix">校色</button>
+        <button data-op="base">设底图</button>
+      </div>`;
+    const imgEl = wrap.querySelector('img');
+    imgEl.onclick = () => openLightbox(src, savedName);
+    imgEl.onerror = () => {
+      wrap.innerHTML = `<div class="broken">缩略图渲染失败<br><small>点「看大图」再试</small></div>
+        <div class="ops"><button data-op="open">看大图</button></div>`;
+      wrap.querySelector('[data-op=open]').onclick = () => openLightbox(src, savedName);
+    };
+    wrap.querySelector('[data-op=open]').onclick = () => openLightbox(src, savedName);
+    wrap.querySelector('[data-op=up]').onclick = async () => {
+      const btn = wrap.querySelector('[data-op=up]');
+      btn.disabled = true; btn.textContent = '放大中…';
+      try {
+        const big = await upscaleImage(src, 2);
+        const saved = await saveToServer(big, savedName.replace(/\.\w+$/, '') + '_x2', 'upscale');
+        const name2 = saved && saved.name ? saved.name : savedName;
+        await addResults({ images: [big], files: [{ name: name2 }], usage: null }, { skipScale: true });
+        toast('已放大 2× 并保存：' + name2);
+      } catch (e) {
+        toast('放大失败：' + e.message);
+      } finally { btn.disabled = false; btn.textContent = '放大2×'; }
+    };
+    wrap.querySelector('[data-op=fix]').onclick = async () => {
+      const btn = wrap.querySelector('[data-op=fix]');
+      if (!anchor) { toast('先在上面设一张发色基准图'); return; }
+      btn.disabled = true; btn.textContent = '校色中…';
+      try {
+        const fixed = await anchorImage(src);
+        if (fixed === src) { toast('这张图里找不到足够的发色像素'); return; }
+        const saved = await saveToServer(fixed, savedName.replace(/\.\w+$/, '') + '_fix', 'anchor');
+        const name2 = saved && saved.name ? saved.name : savedName;
+        await addResults({ images: [fixed], files: [{ name: name2 }] }, { skipScale: true, skipAnchor: true });
+        toast('已按基准校色并保存：' + name2);
+      } catch (e) {
+        toast('校色失败：' + e.message);
+      } finally { btn.disabled = false; btn.textContent = '校色'; }
+    };
+    wrap.querySelector('[data-op=base]').onclick = async () => {
+      const img = await loadImg(src);
+      S.refs.unshift({ name: 'edit_' + Date.now(), dataUrl: src, img });
+      renderThumbs();
+      loadBase(0);
+      toast('已设为底图，可以继续在上面涂改');
+    };
+    box.prepend(wrap);
+    S.last = { src, file: { name: savedName } };
+  }
+  // 结果条在提示词下方、横向滚动，生成完滚到最左边
+  const panel = $('#results');
+  if (panel) panel.scrollLeft = 0;
+  if (d.images.length && !opt.skipScale) toast(`生成 ${d.images.length} 张，缩略图在提示词下方`);
+  $('#asBaseBtn').disabled = !S.last;
+  $('#asBaseBtn').onclick = async () => {
+    if (!S.last) return;
+    const img = await loadImg(S.last.src);
+    S.refs.unshift({ name: 'edit_' + Date.now(), dataUrl: S.last.src, img });
+    renderThumbs();
+    loadBase(0);
+    toast('已设为底图');
+  };
+  loadHistory();
+}
+
+// ---------- 本地放大（canvas 高质量插值 + 轻度锐化） ----------
+
+const MAX_SIDE = 4096;
+
+function upscaleImage(dataUrl, factor) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = Math.round(img.naturalWidth * factor);
+      let h = Math.round(img.naturalHeight * factor);
+      const k = Math.min(1, MAX_SIDE / Math.max(w, h));
+      w = Math.round(w * k);
+      h = Math.round(h * k);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
+      if (w * h <= 24000000) {
+        try { sharpen(ctx, w, h, 0.55); } catch (e) { console.warn('锐化跳过', e.message); }
+      }
+      c.toBlob((b) => {
+        if (!b) return reject(new Error('导出失败'));
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = () => reject(new Error('读取结果失败'));
+        fr.readAsDataURL(b);
+      }, 'image/png');
+    };
+    img.onerror = () => reject(new Error('图片读不出来'));
+    img.src = dataUrl;
+  });
+}
+
+/** 3x3 反锐化：中心 5、四邻 -1，再按 amount 与原图混合 */
+function sharpen(ctx, w, h, amount) {
+  const src = ctx.getImageData(0, 0, w, h);
+  const a = src.data;
+  const out = new Uint8ClampedArray(a);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4;
+      if (a[i + 3] === 0) continue;
+      const up = i - w * 4, dn = i + w * 4, lf = i - 4, rt = i + 4;
+      for (let ch = 0; ch < 3; ch++) {
+        const v = a[i + ch] * 5 - a[up + ch] - a[dn + ch] - a[lf + ch] - a[rt + ch];
+        out[i + ch] = a[i + ch] + (v - a[i + ch]) * amount;
+      }
+    }
+  }
+  ctx.putImageData(new ImageData(out, w, h), 0, 0);
+}
+
+// ---------- 大图查看器 ----------
+
+function openLightbox(src, name) {
+  S.lb = { src, name: name || 'image.png' };
+  $('#lbImg').src = src;
+  $('#lightbox').classList.add('show');
+}
+function closeLightbox() {
+  $('#lightbox').classList.remove('show');
+  $('#lbImg').removeAttribute('src');
+  S.lb = null;
+}
+$('#lightbox').addEventListener('click', (e) => {
+  if (e.target.id === 'lightbox' || e.target.id === 'lbImg') closeLightbox();
+});
+$('#lbClose').addEventListener('click', (e) => { e.stopPropagation(); closeLightbox(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#lightbox').classList.contains('show')) closeLightbox();
+});
+$('#lbSave').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (!S.lb) return;
+  try {
+    const saved = await saveToServer(S.lb.src, S.lb.name.replace(/\.\w+$/, '') + '_view', 'save');
+    toast('已保存：' + saved.name + ' → ' + saved.dir);
+  } catch (err) {
+    toast('保存失败：' + err.message);
+  }
+});
+
+// ---------- 落盘 / 历史 / 输出目录 ----------
+
+async function saveToServer(dataUrl, name, kind) {
+  const r = await fetch('/api/save', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ dataUrl, name, kind }),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+function urlToDataUrl(url) {
+  return fetch(url)
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status))))
+    .then((b) => new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(new Error('读取失败'));
+      fr.readAsDataURL(b);
+    }));
+}
+
+async function loadHistory() {
+  try {
+    const r = await fetch('/api/history');
+    const d = await r.json();
+    renderHistory(d.items || []);
+    if (d.dir) $('#dirHint').textContent = '当前：' + d.dir;
+  } catch (e) {
+    console.warn('历史读取失败', e.message);
+  }
+}
+
+function renderHistory(items) {
+  const box = $('#history');
+  const files = [];
+  for (const it of items) {
+    for (const f of it.files || []) files.push({ name: f, time: it.time, model: it.model });
+  }
+  box.innerHTML = '';
+  files.slice(0, 60).forEach((f) => {
+    const url = '/api/file/' + encodeURIComponent(f.name);
+    const el = document.createElement('div');
+    el.className = 'hitem';
+    el.title = `${f.name}\n${new Date(f.time).toLocaleString()}`;
+    el.innerHTML = `<img src="${url}" loading="lazy" alt="" />
+      <div class="ops"><button data-op="base">设底图</button></div>`;
+    el.querySelector('img').onclick = () => openLightbox(url, f.name);
+    el.querySelector('[data-op=base]').onclick = async (e) => {
+      e.stopPropagation();
+      try {
+        const dataUrl = await urlToDataUrl(url);
+        const img = await loadImg(dataUrl);
+        S.refs.unshift({ name: f.name, dataUrl, img });
+        renderThumbs();
+        loadBase(0);
+        toast('已设为底图');
+      } catch (err) {
+        toast('这张图读不出来：' + err.message);
+      }
+    };
+    box.appendChild(el);
+  });
+}
+
+async function loadConfig() {
+  try {
+    const r = await fetch('/api/config');
+    const d = await r.json();
+    $('#saveDir').value = d.saveDir || '';
+    $('#dirHint').textContent = '当前：' + (d.effectiveDir || d.outDir || '');
+  } catch (e) {
+    console.warn('配置读取失败', e.message);
+  }
+}
+
+$('#saveDir').addEventListener('change', async () => {
+  const v = $('#saveDir').value.trim();
+  try {
+    const r = await fetch('/api/config', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ saveDir: v }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    $('#saveDir').value = d.saveDir || '';
+    $('#dirHint').textContent = '当前：' + d.effectiveDir;
+    toast('输出目录：' + d.effectiveDir);
+    loadHistory();
+  } catch (e) {
+    toast('设置失败：' + e.message);
+  }
+});
+
+$('#openDirBtn').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/api/open-folder', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ dir: $('#saveDir').value.trim() || undefined }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+  } catch (e) {
+    toast('打不开文件夹：' + e.message);
+  }
+});
+
+// ---------- 面板高度可拖 ----------
+(function initResizer() {
+  const bar = $('#resizer'), panel = $('#bottom');
+  const savedH = parseInt(localStorage.getItem('bottom_h') || '0', 10);
+  if (savedH > 0) {
+    panel.style.maxHeight = 'none';
+    panel.style.height = savedH + 'px';
+  }
+  let dragging = false, startY = 0, startH = 0;
+  bar.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    startY = e.clientY;
+    startH = panel.getBoundingClientRect().height;
+    bar.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const h = Math.min(window.innerHeight - 160, Math.max(120, startH - (e.clientY - startY)));
+    panel.style.maxHeight = 'none';
+    panel.style.height = h + 'px';
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    localStorage.setItem('bottom_h', String(Math.round(panel.getBoundingClientRect().height)));
+    if (base.width) applyZoom();
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+})();
+
+// ---------- toast ----------
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ---------- 启动 ----------
+const savedModel = localStorage.getItem('openai_model');
+if (savedModel) $('#model').value = savedModel;
+const syncModelPill = () => { $('#modelPill').textContent = $('#model').value || '—'; };
+$('#model').addEventListener('input', syncModelPill);
+$('#model').addEventListener('change', () => {
+  syncModelPill();
+  const v = $('#model').value.trim();
+  v ? localStorage.setItem('openai_model', v) : localStorage.removeItem('openai_model');
+});
+syncModelPill();
+restoreModelList();
+
+// 尺寸自定义 / 自动放大 记忆
+$('#sizeCustom').value = localStorage.getItem('sizeCustom') || '';
+$('#sizeCustom').addEventListener('change', () => {
+  const v = $('#sizeCustom').value.trim();
+  v ? localStorage.setItem('sizeCustom', v) : localStorage.removeItem('sizeCustom');
+});
+$('#autoScale').value = localStorage.getItem('autoScale') || '1';
+$('#autoScale').addEventListener('change', () => localStorage.setItem('autoScale', $('#autoScale').value));
+
+// 提示词预览：正文、两个约束开关变动时实时重算
+$('#prompt').addEventListener('input', syncPromptPreview);
+$('#keepLayout').addEventListener('change', syncPromptPreview);
+$('#noText').addEventListener('change', syncPromptPreview);
+syncPromptPreview();
+
+// 输出目录 + 历史
+loadConfig();
+loadHistory();
+
+selTool('brush');
+if (!S.refs.length) $('#canvasWrap').style.display = 'none';
+
+// ---------- 发色锚定的交互 ----------
+loadAnchor();
+{
+  const autoOn = localStorage.getItem('hair_anchor_auto');
+  if (autoOn === '0') $('#anchorAuto').checked = false;
+}
+$('#anchorAuto').onchange = () => {
+  localStorage.setItem('hair_anchor_auto', $('#anchorAuto').checked ? '1' : '0');
+};
+$('#anchorPick').onclick = () => $('#anchorFile').click();
+$('#anchorClear').onclick = () => {
+  anchor = null;
+  localStorage.removeItem(ANCHOR_KEY);
+  renderAnchor();
+  toast('已清除发色基准');
+};
+$('#anchorFile').onchange = async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const dataUrl = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(f);
+    });
+    const img = await loadImg(dataUrl);
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    cv.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0);
+    const st = hairStats(cv);
+    if (!st.mean || st.n < 3000) {
+      toast('这张图里没找到足够的发色像素，换一张试试');
+      return;
+    }
+    // 存一张小缩略图，别把整张图塞进 localStorage
+    const tw = 72, th = Math.max(1, Math.round(tw * h / w));
+    const tcv = document.createElement('canvas');
+    tcv.width = tw; tcv.height = th;
+    tcv.getContext('2d').drawImage(img, 0, 0, tw, th);
+    anchor = {
+      name: f.name,
+      mean: st.mean.map((v) => Math.round(v * 100) / 100),
+      thumb: tcv.toDataURL('image/jpeg', 0.7),
+    };
+    localStorage.setItem(ANCHOR_KEY, JSON.stringify(anchor));
+    renderAnchor();
+    toast(`发色基准已设：${f.name}（${st.n.toLocaleString()} 个发色像素）`);
+  } catch (err) {
+    toast('设基准失败：' + err.message);
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+{
+  "rows": [
+    {
+      "n": "01",
+      "text": "你回来啦，今天想我了吗？",
+      "foxy": "norm/foxy-01.wav",
+      "xiaoyi": "norm/azure-xiaoyi-01.wav",
+      "foxyDuration": 2.36,
+      "xiaoyiDuration": 2.608
+    },
+    {
+      "n": "02",
+      "text": "别熬夜了，快去睡觉，我在这里陪着你。",
+      "foxy": "norm/foxy-02.wav",
+      "xiaoyi": "norm/azure-xiaoyi-02.wav",
+      "foxyDuration": 3.66,
+      "xiaoyiDuration": 3.607167
+    },
+    {
+      "n": "03",
+      "text": "哼，才不是特意等你的，只是刚好有空而已。",
+      "foxy": "norm/foxy-03.wav",
+      "xiaoyi": "norm/azure-xiaoyi-03.wav",
+      "foxyDuration": 4.04,
+      "xiaoyiDuration": 4.643708
+    },
+    {
+      "n": "04",
+      "text": "你干嘛突然凑这么近，吓我一跳。",
+      "foxy": "norm/foxy-04.wav",
+      "xiaoyi": "norm/azure-xiaoyi-04.wav",
+      "foxyDuration": 2.8,
+      "xiaoyiDuration": 3.072292
+    },
+    {
+      "n": "05",
+      "text": "今天也要一起打游戏吗？我等你很久了。",
+      "foxy": "norm/foxy-05.wav",
+      "xiaoyi": "norm/azure-xiaoyi-05.wav",
+      "foxyDuration": 3.2,
+      "xiaoyiDuration": 4.239792
+    },
+    {
+      "n": "06",
+      "text": "诶，你刚刚是不是偷偷笑了？",
+      "foxy": "norm/foxy-06.wav",
+      "xiaoyi": "norm/azure-xiaoyi-06.wav",
+      "foxyDuration": 2.46,
+      "xiaoyiDuration": 2.833354
+    }
+  ],
+  "mapping": [
+    {
+      "n": "01",
+      "text": "你回来啦，今天想我了吗？",
+      "foxy": "norm/foxy-01.wav",
+      "xiaoyi": "norm/azure-xiaoyi-01.wav",
+      "foxyDuration": 2.36,
+      "xiaoyiDuration": 2.608,
+      "a": "norm/azure-xiaoyi-01.wav",
+      "b": "norm/foxy-01.wav",
+      "aKind": "xiaoyi",
+      "bKind": "foxy"
+    },
+    {
+      "n": "02",
+      "text": "别熬夜了，快去睡觉，我在这里陪着你。",
+      "foxy": "norm/foxy-02.wav",
+      "xiaoyi": "norm/azure-xiaoyi-02.wav",
+      "foxyDuration": 3.66,
+      "xiaoyiDuration": 3.607167,
+      "a": "norm/azure-xiaoyi-02.wav",
+      "b": "norm/foxy-02.wav",
+      "aKind": "xiaoyi",
+      "bKind": "foxy"
+    },
+    {
+      "n": "03",
+      "text": "哼，才不是特意等你的，只是刚好有空而已。",
+      "foxy": "norm/foxy-03.wav",
+      "xiaoyi": "norm/azure-xiaoyi-03.wav",
+      "foxyDuration": 4.04,
+      "xiaoyiDuration": 4.643708,
+      "a": "norm/azure-xiaoyi-03.wav",
+      "b": "norm/foxy-03.wav",
+      "aKind": "xiaoyi",
+      "bKind": "foxy"
+    },
+    {
+      "n": "04",
+      "text": "你干嘛突然凑这么近，吓我一跳。",
+      "foxy": "norm/foxy-04.wav",
+      "xiaoyi": "norm/azure-xiaoyi-04.wav",
+      "foxyDuration": 2.8,
+      "xiaoyiDuration": 3.072292,
+      "a": "norm/azure-xiaoyi-04.wav",
+      "b": "norm/foxy-04.wav",
+      "aKind": "xiaoyi",
+      "bKind": "foxy"
+    },
+    {
+      "n": "05",
+      "text": "今天也要一起打游戏吗？我等你很久了。",
+      "foxy": "norm/foxy-05.wav",
+      "xiaoyi": "norm/azure-xiaoyi-05.wav",
+      "foxyDuration": 3.2,
+      "xiaoyiDuration": 4.239792,
+      "a": "norm/foxy-05.wav",
+      "b": "norm/azure-xiaoyi-05.wav",
+      "aKind": "foxy",
+      "bKind": "xiaoyi"
+    },
+    {
+      "n": "06",
+      "text": "诶，你刚刚是不是偷偷笑了？",
+      "foxy": "norm/foxy-06.wav",
+      "xiaoyi": "norm/azure-xiaoyi-06.wav",
+      "foxyDuration": 2.46,
+      "xiaoyiDuration": 2.833354,
+      "a": "norm/foxy-06.wav",
+      "b": "norm/azure-xiaoyi-06.wav",
+      "aKind": "foxy",
+      "bKind": "xiaoyi"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foxy 音高增量试听</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #17120f; color: #f5eee9; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 56px 24px 80px; }
+    h1 { font-size: 36px; margin: 0 0 10px; }
+    .sub { color: #b9aba3; line-height: 1.7; margin-bottom: 28px; }
+    .card { background: #241c18; border: 1px solid #3b2c25; border-radius: 18px; padding: 20px; margin: 14px 0; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .name { font-size: 18px; font-weight: 700; }
+    .pct { color: #ff9a63; font-variant-numeric: tabular-nums; }
+    .note { color: #a9958b; font-size: 13px; margin: 6px 0 14px; }
+    audio { width: 100%; margin-top: 8px; }
+    .base { border-color: #6b4b34; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Foxy 音高增量试听</h1>
+  <div class="sub">
+    同一句、同一 Xiaomo 音色、同一情绪（affectionate）。基础音高固定为 Azure <b>pitch +10%</b>，
+    下面三档只是模型按你的要求加的增量，不会改基础值。
+  </div>
+
+  <section class="card base">
+    <div class="row"><span class="name">A · 基础</span><span class="pct">总 pitch +10%</span></div>
+    <div class="note">没有额外要求时的默认声音；pitchDelta = 0。</div>
+    <audio controls preload="metadata" src="azure-xiaomo-pitch-base.wav"></audio>
+  </section>
+
+  <section class="card">
+    <div class="row"><span class="name">B · “声音夹一点”</span><span class="pct">总 pitch +14%</span></div>
+    <div class="note">模型填 pitchDelta = +4；比基础高一点，但仍在自然范围。</div>
+    <audio controls preload="metadata" src="azure-xiaomo-pitch-plus4.wav"></audio>
+  </section>
+
+  <section class="card">
+    <div class="row"><span class="name">C · “声音低一点/沉一点”</span><span class="pct">总 pitch +4%</span></div>
+    <div class="note">模型填 pitchDelta = -6；比基础低，但基础 +10% 仍然保留。</div>
+    <audio controls preload="metadata" src="azure-xiaomo-pitch-minus6.wav"></audio>
+  </section>
+
+  <p class="sub">
+    模型只在对方明确要求时填这个参数；普通聊天不会自动改。一次最多 ±10，超出会被截断。
+  </p>
+</main>
+</body>
+</html>

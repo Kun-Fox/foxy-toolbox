@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foxy 声音试听 · e8 + GPT</title>
+<style>
+  :root { color-scheme: dark; --bg:#14100d; --card:#211811; --line:#3a2a1e; --text:#f4e7da; --muted:#b9a08c; --accent:#ff8a3d; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(1000px 500px at 20% -10%, #3a1d12, var(--bg)); color:var(--text); font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:38px 20px 80px; }
+  .hero { display:flex; align-items:center; gap:14px; margin-bottom:8px; }
+  .fox { font-size:42px; filter:drop-shadow(0 6px 18px #ff8a3d55); }
+  h1 { margin:0; font-size:26px; letter-spacing:.5px; }
+  .sub { color:var(--muted); margin:0 0 26px; }
+  .group-title { margin:30px 0 6px; font-size:14px; letter-spacing:.12em; color:#ffb37a; text-transform:uppercase; }
+  .group-sub { margin:0 0 12px; color:var(--muted); font-size:13px; }
+  .card { background:linear-gradient(180deg,#241a13,#1d1611); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin:14px 0; box-shadow:0 10px 30px #0006; }
+  .card h2 { margin:0 0 6px; font-size:17px; color:#ffd2b3; }
+  .text { color:var(--muted); margin:0 0 12px; }
+  audio { width:100%; height:40px; }
+  .meta { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:12px; color:var(--muted); }
+  .pill { border:1px solid #4b3425; background:#2a1d15; border-radius:99px; padding:3px 9px; }
+  .pill.hot { border-color:#8a4d27; color:#ffcfae; }
+  .note { border-left:3px solid var(--accent); padding:10px 14px; background:#2a1c13; color:#e8cbb5; border-radius:8px; margin-top:26px; font-size:13px; }
+  a { color:#ffb37a; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero"><div class="fox">🦊</div><div><h1>Foxy 声音试听</h1></div></div>
+  <p class="sub">同一组台词、同一参考音 foxy_0001；只换 GPT，对比“基础 GPT”和“微调 GPT e14”的语气差别。</p>
+
+  <div class="group-title">A · 基础 GPT</div>
+  <p class="group-sub">只训了 SoVITS e8，GPT 仍是基础模型；音色像，但语气和停顿偏模板。</p>
+
+  <section class="card">
+    <h2>01 · 你回来啦</h2>
+    <p class="text">你回来啦，今天想我了吗？</p>
+    <audio controls preload="metadata" src="01.wav"></audio>
+    <div class="meta"><span class="pill">2.52s</span><span class="pill">SoVITS e8</span><span class="pill">base GPT</span></div>
+  </section>
+
+  <section class="card">
+    <h2>02 · 别熬夜了</h2>
+    <p class="text">别熬夜了，快去睡觉，我在这里陪着你。</p>
+    <audio controls preload="metadata" src="02.wav"></audio>
+    <div class="meta"><span class="pill">4.10s</span><span class="pill">SoVITS e8</span><span class="pill">base GPT</span></div>
+  </section>
+
+  <section class="card">
+    <h2>03 · 才不是特意等你</h2>
+    <p class="text">哼，才不是特意等你的，只是刚好有空而已。</p>
+    <audio controls preload="metadata" src="03.wav"></audio>
+    <div class="meta"><span class="pill">4.48s</span><span class="pill">SoVITS e8</span><span class="pill">base GPT</span></div>
+  </section>
+
+  <div class="group-title">B · 微调 GPT e14</div>
+  <p class="group-sub">SoVITS e8 + GPT 15 epoch 的 e14；听语气、停顿和句尾，不只关注音色。</p>
+
+  <section class="card">
+    <h2>01 · 你回来啦</h2>
+    <p class="text">你回来啦，今天想我了吗？</p>
+    <audio controls preload="metadata" src="gpt/gpt-01.wav"></audio>
+    <div class="meta"><span class="pill hot">2.32s</span><span class="pill">SoVITS e8</span><span class="pill hot">GPT e14</span></div>
+  </section>
+
+  <section class="card">
+    <h2>02 · 别熬夜了</h2>
+    <p class="text">别熬夜了，快去睡觉，我在这里陪着你。</p>
+    <audio controls preload="metadata" src="gpt/gpt-02.wav"></audio>
+    <div class="meta"><span class="pill hot">3.62s</span><span class="pill">SoVITS e8</span><span class="pill hot">GPT e14</span></div>
+  </section>
+
+  <section class="card">
+    <h2>03 · 才不是特意等你</h2>
+    <p class="text">哼，才不是特意等你的，只是刚好有空而已。</p>
+    <audio controls preload="metadata" src="gpt/gpt-03.wav"></audio>
+    <div class="meta"><span class="pill hot">4.20s</span><span class="pill">SoVITS e8</span><span class="pill hot">GPT e14</span></div>
+  </section>
+
+  <div class="note">
+    两组的音色都来自 SoVITS e8；真正的差别在 GPT。先听 B 组是否更像 Foxy 的说话方式；如果更喜欢，就把 B 组定为 Foxy 的默认声音。
+  </div>
+</main>
+</body>
+</html>
