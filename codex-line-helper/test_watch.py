@@ -10,6 +10,13 @@ def attempt(step, sec, error="stream", turn="abc"):
     return (step, sec, f'retrying response stream turn_id={turn} request=Sampling retries={step} max_retries=5 delay=22ms error_kind="{error}"')
 
 class Tests(unittest.TestCase):
+    def test_windows_launchers(self):
+        for name in ("启动.cmd", "停止.cmd", "状态.cmd"):
+            data = Path(__file__).with_name(name).read_bytes()
+            self.assertTrue(data.startswith(b"@echo off\r\n"))
+            self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+            self.assertIn(b"pause", data)
+
     def test_scope(self):
         self.assertTrue(NAME.fullmatch("🇯🇵AWS日本4号"))
         for wrong in ("AWS日本5号","备用AWS日本2号","AWS日本1号2", "日本4号"):

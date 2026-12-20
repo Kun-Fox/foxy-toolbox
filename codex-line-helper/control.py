@@ -1,12 +1,26 @@
 """Windows 双击入口。保持控制台可见，并确认后台程序的状态。"""
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import time
 
 import watch
+
+
+def has_listener():
+    """只查询当前 Windows 会话中是否有同名监听程序。"""
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenMutexW.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR)
+    kernel.OpenMutexW.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel.OpenMutexW(0x00100000, False, watch.MUTEX_NAME)
+    if not handle:
+        return ctypes.get_last_error() == 5
+    kernel.CloseHandle(handle)
+    return True
 
 
 def active():
@@ -60,6 +74,13 @@ def show(state):
 
 def main(action):
     state = active()
+    if not state and has_listener():
+        print("检测到已有监听，但本目录没有有效心跳。")
+        print("若已在其他目录启动，请到原目录查看状态或停止。")
+        print("若刚启动或刚停止，请稍后再试。")
+        if action == "status":
+            show(None)
+        return 1 if action == "stop" else 0
     if action == "status":
         show(state)
         return 0

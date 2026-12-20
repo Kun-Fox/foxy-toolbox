@@ -34,6 +34,7 @@ def app_directory():
 
 
 LOGDIR = Path(os.environ.get("CODEX_HOME") or (Path.home() / ".codex"))
+MUTEX_NAME = "Local\\CodexFoxyLineHelper"
 STOP = ROOT / "stop.signal"
 STATUS = ROOT / "status.json"
 NAME = re.compile(r"(?:🇯🇵\s*)?AWS日本([1-4])号\Z")
@@ -221,7 +222,7 @@ def main():
         return 0
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateMutexW.restype = ctypes.c_void_p
-    mutex = kernel.CreateMutexW(None, True, "Local\\CodexFoxyLineHelper")
+    mutex = kernel.CreateMutexW(None, True, MUTEX_NAME)
     if not mutex or ctypes.get_last_error() == 183:
         return 1
     setup_log()
